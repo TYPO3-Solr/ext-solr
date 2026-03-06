@@ -55,7 +55,7 @@ class TextToVectorModelStoreStatus extends AbstractSolrStatus
         foreach ($endpoints as $endpoint => $adminService) {
             // An unreachable Solr server answers without any plugins information.
             $queryParsers = $adminService->getPluginsInformation()->plugins->QUERYPARSER ?? null;
-            if (!isset($queryParsers->{'org.apache.solr.llm.textvectorisation.search.TextToVectorQParserPlugin'})) {
+            if (!isset($queryParsers->{'org.apache.solr.languagemodels.textvectorisation.search.TextToVectorQParserPlugin'})) {
                 $configuredEndpoints[] = [
                     'baseUrl' => $endpoint,
                     'status' => ContextualFeedbackSeverity::WARNING,
