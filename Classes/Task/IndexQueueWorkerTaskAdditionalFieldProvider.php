@@ -109,8 +109,7 @@ class IndexQueueWorkerTaskAdditionalFieldProvider extends AbstractAdditionalFiel
         $result = false;
 
         // validate site
-        $sites = $this->siteRepository->getAvailableSites();
-        if (array_key_exists($submittedData['site'], $sites)) {
+        if ($this->siteRepository->isRootPageIdSolrEnabled((int)$submittedData['site'])) {
             $result = true;
         }
 
