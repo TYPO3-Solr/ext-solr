@@ -24,6 +24,7 @@ use ApacheSolrForTypo3\Solr\Domain\Search\Query\SearchQuery;
 use ApacheSolrForTypo3\Solr\Domain\Search\ResultSet\Result\Parser\ResultParserRegistry;
 use ApacheSolrForTypo3\Solr\Domain\Search\ResultSet\Result\SearchResult;
 use ApacheSolrForTypo3\Solr\Domain\Search\ResultSet\Result\SearchResultBuilder;
+use ApacheSolrForTypo3\Solr\Domain\Search\ResultSet\Spellchecking\Suggestion;
 use ApacheSolrForTypo3\Solr\Domain\Search\SearchRequest;
 use ApacheSolrForTypo3\Solr\Domain\Variants\VariantsProcessor;
 use ApacheSolrForTypo3\Solr\Event\Search\AfterInitialSearchResultSetHasBeenCreatedEvent;
@@ -53,6 +54,8 @@ class SearchResultSetService
     protected ?SearchResultSet $lastResultSet = null;
 
     protected ?bool $isSolrAvailable = null;
+
+    protected bool $isAutoCorrectionInProgress = false;
 
     protected TypoScriptConfiguration $typoScriptConfiguration;
 
@@ -240,6 +243,11 @@ class SearchResultSetService
      */
     protected function getAutoCorrection(SearchResultSet $searchResultSet): SearchResultSet
     {
+        // we are already inside a retry search of an auto-correction
+        if ($this->isAutoCorrectionInProgress) {
+            return $searchResultSet;
+        }
+
         // no secondary search configured
         if (!$this->typoScriptConfiguration->getSearchSpellcheckingSearchUsingSpellCheckerSuggestion()) {
             return $searchResultSet;
@@ -266,29 +274,32 @@ class SearchResultSetService
     protected function performAutoCorrection(SearchResultSet $searchResultSet): SearchResultSet
     {
         $searchRequest = $searchResultSet->getUsedSearchRequest();
-        $suggestions = $searchResultSet->getSpellCheckingSuggestions();
+        $corrections = array_map(
+            static fn(Suggestion $suggestion): string => $suggestion->getSuggestion(),
+            $searchResultSet->getSpellCheckingSuggestions(),
+        );
+        $initialQuery = $searchRequest->getRawUserQuery();
 
         $maximumRuns = $this->typoScriptConfiguration->getSearchSpellcheckingNumberOfSuggestionsToTry();
-        $runs = 0;
+        $corrections = array_slice($corrections, 0, max(0, $maximumRuns));
 
-        foreach ($suggestions as $suggestion) {
-            $runs++;
-
-            $correction = $suggestion->getSuggestion();
-            $initialQuery = $searchRequest->getRawUserQuery();
-
-            $searchRequest->setRawQueryString($correction);
-            $searchResultSet = $this->search($searchRequest);
-            if ($searchResultSet->getAllResultCount() > 0) {
-                $searchResultSet->setIsAutoCorrected(true);
-                $searchResultSet->setCorrectedQueryString($correction);
-                $searchResultSet->setInitialQueryString($initialQuery);
-                break;
+        // The retry searches must not auto-correct themselves: when every retry still has zero hits
+        // (e.g. due to a facet filter) and Solr keeps offering suggestions, that would recurse endlessly.
+        // @see https://github.com/TYPO3-Solr/ext-solr/issues/2962
+        $this->isAutoCorrectionInProgress = true;
+        try {
+            foreach ($corrections as $correction) {
+                $searchRequest->setRawQueryString($correction);
+                $searchResultSet = $this->search($searchRequest);
+                if ($searchResultSet->getAllResultCount() > 0) {
+                    $searchResultSet->setIsAutoCorrected(true);
+                    $searchResultSet->setCorrectedQueryString($correction);
+                    $searchResultSet->setInitialQueryString($initialQuery);
+                    break;
+                }
             }
-
-            if ($runs > $maximumRuns) {
-                break;
-            }
+        } finally {
+            $this->isAutoCorrectionInProgress = false;
         }
         return $searchResultSet;
     }
