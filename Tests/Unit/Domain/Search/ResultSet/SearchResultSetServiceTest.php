@@ -33,6 +33,7 @@ use ApacheSolrForTypo3\Solr\Tests\Unit\SetUpUnitTestCase;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use ReflectionMethod;
+use RuntimeException;
 use Solarium\Component\Grouping;
 use TYPO3\CMS\Core\EventDispatcher\NoopEventDispatcher;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -272,6 +273,85 @@ final class SearchResultSetServiceTest extends SetUpUnitTestCase
         $candidates = $this->invokeCollectAutoCorrectionCandidates($resultSet);
 
         self::assertSame(['hello formular', 'hello formula'], $candidates);
+    }
+
+    /**
+     * @see https://github.com/TYPO3-Solr/ext-solr/issues/2962
+     */
+    #[Test]
+    public function autoCorrectionRetrySearchDoesNotTriggerAnotherAutoCorrection(): void
+    {
+        // Every response has zero hits (e.g. due to an impossible facet filter) but still offers the collation "typo3".
+        // The retry with "typo3" must not start a nested auto-correction, otherwise the search recurses endlessly.
+        [$searchCount, $searchResultSet] = $this->searchWithAutoCorrectionAndAlwaysZeroHits('fake_solr_response_with_spellCheck.json', 5);
+
+        self::assertSame(2, $searchCount, 'Expected the initial search plus exactly one retry with the single collation.');
+        self::assertFalse($searchResultSet->getIsAutoCorrected(), 'A retry without hits must not be marked as auto-corrected.');
+    }
+
+    #[Test]
+    public function autoCorrectionTriesNotMoreThanTheConfiguredNumberOfSuggestions(): void
+    {
+        // The fixture offers two collations, but only one should be tried.
+        [$searchCount] = $this->searchWithAutoCorrectionAndAlwaysZeroHits('fake_solr_response_with_spellCheck_multiple_collations.json', 1);
+
+        self::assertSame(2, $searchCount, 'Expected the initial search plus numberOfSuggestionsToTry retries.');
+    }
+
+    /**
+     * Runs a search with auto-correction enabled where every Solr response is the given zero-hit fixture
+     * and returns how often Solr was queried together with the resulting SearchResultSet.
+     *
+     * @return array{int, SearchResultSet}
+     */
+    private function searchWithAutoCorrectionAndAlwaysZeroHits(string $fixtureFile, int $numberOfSuggestionsToTry): array
+    {
+        $typoScriptConfiguration = new TypoScriptConfiguration([
+            'plugin.' => [
+                'tx_solr.' => [
+                    'search.' => [
+                        'spellchecking' => 1,
+                        'spellchecking.' => [
+                            'searchUsingSpellCheckerSuggestion' => 1,
+                            'numberOfSuggestionsToTry' => $numberOfSuggestionsToTry,
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+
+        /** @var SearchResultSetService|MockObject $searchResultSetService */
+        $searchResultSetService = $this->getMockBuilder(SearchResultSetService::class)
+            ->onlyMethods(['doASearch'])
+            ->setConstructorArgs([
+                $typoScriptConfiguration,
+                $this->createMock(Search::class),
+                $this->createMock(SolrLogManager::class),
+                $this->createMock(SearchResultBuilder::class),
+                $this->createMock(QueryBuilder::class),
+                $this->eventDispatcher,
+            ])->getMock();
+
+        $searchCount = 0;
+        $searchResultSetService->method('doASearch')->willReturnCallback(
+            function () use (&$searchCount, $fixtureFile): ResponseAdapter {
+                if (++$searchCount > 10) {
+                    // Guard against the endless recursion this test is about, so it fails instead of exhausting the stack.
+                    throw new RuntimeException('Solr was queried more than 10 times, auto-correction is recursing.', 1764590401);
+                }
+                return $this->getFakeApacheSolrResponse($fixtureFile);
+            },
+        );
+
+        $searchRequest = $this->createMock(SearchRequest::class);
+        $searchRequest->method('getResultsPerPage')->willReturn(10);
+        $searchRequest->method('getContextTypoScriptConfiguration')->willReturn($typoScriptConfiguration);
+        $searchRequest->method('getAdditionalFilters')->willReturn([]);
+        $searchRequest->method('getRawUserQuery')->willReturn('tipo3');
+
+        $searchResultSet = $searchResultSetService->search($searchRequest);
+
+        return [$searchCount, $searchResultSet];
     }
 
     /**
