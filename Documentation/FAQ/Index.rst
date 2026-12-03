@@ -25,7 +25,8 @@ Where can I report a security issue?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 If you have found a security issue in our extension, please do not post about it in a public channel.
-Please send an email to the `TYPO3 security team <mailto:security@typo3.org>`_ with detailed description of found vulnerability. For more details about security issue handling see `https://typo3.org/teams/security/contact-us/`
+Please use `Report a vulnerability <https://github.com/TYPO3-Solr/ext-solr/security/advisories/new>`__ on GitHub, the report is visible only to you and the maintainers.
+For more details about security issue handling see our `security policy <https://github.com/TYPO3-Solr/ext-solr/security/policy>`__.
 
 |
 
