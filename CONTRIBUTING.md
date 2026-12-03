@@ -58,6 +58,8 @@ In EXT:solr we organize the tasks that we are working on using [GitHub issues](h
 
 The first step should be to create a new issue or start a discussion in our [Slack channel](https://typo3.slack.com/messages/ext-solr/).
 
+Security issues are the exception: never report them in public, follow our [security policy](SECURITY.md) instead.
+
 ### Bug Reports
 
 In case of a bug report it is essential for us to know as much as possible about
