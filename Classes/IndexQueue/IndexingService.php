@@ -314,12 +314,13 @@ readonly class IndexingService
             // when the key was previously absent would change array_key_exists()
             // results and could mislead downstream code (e.g. CLI runs where
             // $GLOBALS['BE_USER'] is genuinely not set at all).
-            $hadBackendUser = array_key_exists('BE_USER', $GLOBALS);
-            $previousBackendUser = $GLOBALS['BE_USER'] ?? null;
-            $hadLanguageService = array_key_exists('LANG', $GLOBALS);
-            $previousLanguageService = $GLOBALS['LANG'] ?? null;
-            $hadRequest = array_key_exists('TYPO3_REQUEST', $GLOBALS);
-            $previousRequest = $GLOBALS['TYPO3_REQUEST'] ?? null;
+            // The sub-request sets these globals. Keys missing here must be missing again afterwards.
+            $clobberedGlobals = [
+                'BE_USER',
+                'LANG',
+                'TYPO3_REQUEST',
+            ];
+            $previousGlobals = array_intersect_key($GLOBALS, array_flip($clobberedGlobals));
             $assetCollector = GeneralUtility::makeInstance(AssetCollector::class);
             $pageRenderer = GeneralUtility::makeInstance(PageRenderer::class);
             $previousAssetCollectorState = $assetCollector->getState();
@@ -356,20 +357,12 @@ readonly class IndexingService
                 $response = $this->frontendApplication->handle($request);
             } finally {
                 chdir($previousWorkingDirectory);
-                if ($hadBackendUser) {
-                    $GLOBALS['BE_USER'] = $previousBackendUser;
-                } else {
-                    unset($GLOBALS['BE_USER']);
-                }
-                if ($hadLanguageService) {
-                    $GLOBALS['LANG'] = $previousLanguageService;
-                } else {
-                    unset($GLOBALS['LANG']);
-                }
-                if ($hadRequest) {
-                    $GLOBALS['TYPO3_REQUEST'] = $previousRequest;
-                } else {
-                    unset($GLOBALS['TYPO3_REQUEST']);
+                foreach ($clobberedGlobals as $globalName) {
+                    if (array_key_exists($globalName, $previousGlobals)) {
+                        $GLOBALS[$globalName] = $previousGlobals[$globalName];
+                    } else {
+                        unset($GLOBALS[$globalName]);
+                    }
                 }
                 $assetCollector->updateState($previousAssetCollectorState);
                 $pageRenderer->updateState($previousPageRendererState);
