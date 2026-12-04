@@ -52,6 +52,27 @@ final class HierarchyUrlDecoderTest extends SetUpUnitTestCase
     }
 
     #[Test]
+    public function escapesDoubleQuotesSoTheValueCanNotLeaveThePhrase(): void
+    {
+        $expected = '"0-x\\" OR secret:alpha OR category:\\"/"';
+        $actual = $this->parser->decode('/x" OR secret:alpha OR category:"/');
+
+        self::assertSame($expected, $actual);
+    }
+
+    /**
+     * Escaping only one of `\` and `"` turns `\"` into `\\"`: an escaped backslash, then a quote that ends the phrase.
+     */
+    #[Test]
+    public function escapesBackslashBeforeDoubleQuoteSoTheValueCanNotLeaveThePhrase(): void
+    {
+        $expected = '"0-x\\\\\\" OR secret:alpha OR category:\\\\\\"/"';
+        $actual = $this->parser->decode('/x\\" OR secret:alpha OR category:\\"/');
+
+        self::assertSame($expected, $actual);
+    }
+
+    #[Test]
     public function canParseHierarchy2LevelQuery(): void
     {
         $expected = '"1-sport/skateboarding/"';
