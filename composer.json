@@ -45,7 +45,7 @@
     "typo3/cms-install": "*",
     "typo3/coding-standards": "v0.8.0",
     "typo3/testing-framework": "^9.5.0",
-    "phpstan/phpstan": "^2.1.34",
+    "phpstan/phpstan": "^2.4.0",
     "phpstan/phpstan-phpunit": "^2.0.18"
   },
   "suggest": {
