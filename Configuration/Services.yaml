@@ -249,6 +249,7 @@ services:
     autowire: true
     # Uses FacetRegistry, which is singleton. @todo: See classes doc-comment
     shared: true
+    autoconfigure: true
     tags:
       - name: event.listener
         identifier: 'solr.search-component.faceting'
