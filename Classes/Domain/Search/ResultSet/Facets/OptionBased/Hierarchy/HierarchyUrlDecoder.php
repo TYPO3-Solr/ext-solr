@@ -47,6 +47,8 @@ class HierarchyUrlDecoder implements FacetUrlDecoderInterface
 
         $filterContent = HierarchyTool::unSubstituteSlashes($filterContent);
 
-        return '"' . str_replace('\\', '\\\\', $filterContent) . '"';
+        // The value ends up inside a quoted phrase; an unescaped quote would end it.
+        // Same as \Solarium\Core\Query\Helper::escapePhrase(); replaced by that helper in 13.2.x/14.1.x.
+        return '"' . str_replace(['\\', '"'], ['\\\\', '\\"'], $filterContent) . '"';
     }
 }

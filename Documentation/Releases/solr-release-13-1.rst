@@ -7,6 +7,26 @@ Releases 13.1
 ..  include:: HintAboutOutdatedChangelog.rst.txt
 
 
+Release 13.1.7
+==============
+
+Security release. Every installation of EXT:solr 13.1 should update.
+
+Security: CVE-2026-150625 — Hierarchy Facet Filter Values
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Fixes `CVE-2026-150625 <https://github.com/TYPO3-Solr/ext-solr/security/advisories/GHSA-3m8v-p25j-x56p>`__.
+Same patch is applied for TYPO3 14 LTS as EXT:solr 14.0.4.
+
+Affected are installations with a hierarchy facet (:code:`type = hierarchy`), for example the :code:`pageHierarchy` facet from
+:file:`EXT:solr/Configuration/TypoScript/Examples/Facets/Hierarchy/setup.typoscript`.
+The value of a selected option of such a facet is now escaped completely before it is sent to Solr, double quotes included,
+so an option whose value contains a double quote is matched as it is.
+Facets of other types are not affected.
+
+No migration is needed.
+
+
 Release 13.1.6
 ==============
 
