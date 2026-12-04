@@ -1,0 +1,17 @@
+"pages",
+,"uid","pid","is_siteroot","doktype","slug","title","fe_group","module","sys_language_uid","l10n_parent"
+,21,1,0,1,"/alpha","markeralpha271455",,"",0,0
+,22,1,0,1,"/beta","markerbeta271455",,"",0,0
+,23,1,0,1,"/gamma","markergamma271455",,"",0,0
+,24,1,0,1,"/restricted","markerrestricted271455","2","",0,0
+,25,1,0,254,"/fe-users","FE Users Folder",,"fe_users",0,0
+,26,1,0,1,"/gamma-de","markerforeigncore271455",,"",1,23
+"tt_content",
+,"uid","pid","colPos","CType","header","bodytext","fe_group","sorting"
+,2101,21,0,"text","alpha header","body of the alpha test page",0,10
+,2201,22,0,"text","beta header","body of the beta test page",0,10
+,2301,23,0,"text","gamma header","body of the gamma test page",0,10
+,2401,24,0,"text","restricted header","body of the restricted test page",0,10
+"fe_groups",
+,"uid","pid","title"
+,2,25,"RestrictedReaders"
