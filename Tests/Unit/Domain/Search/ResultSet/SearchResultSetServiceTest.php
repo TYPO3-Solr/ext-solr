@@ -298,6 +298,56 @@ final class SearchResultSetServiceTest extends SetUpUnitTestCase
         self::assertSame(2, $searchCount, 'Expected the initial search plus numberOfSuggestionsToTry retries.');
     }
 
+    #[Test]
+    public function autoCorrectionRetriesWithTheUnescapedCorrection(): void
+    {
+        $typoScriptConfiguration = new TypoScriptConfiguration([
+            'plugin.' => [
+                'tx_solr.' => [
+                    'search.' => [
+                        'spellchecking' => 1,
+                        'spellchecking.' => [
+                            'searchUsingSpellCheckerSuggestion' => 1,
+                            'numberOfSuggestionsToTry' => 1,
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+
+        /** @var SearchResultSetService|MockObject $searchResultSetService */
+        $searchResultSetService = $this->getMockBuilder(SearchResultSetService::class)
+            ->onlyMethods(['doASearch'])
+            ->setConstructorArgs([
+                $typoScriptConfiguration,
+                $this->createMock(Search::class),
+                $this->createMock(SolrLogManager::class),
+                $this->createMock(SearchResultBuilder::class),
+                $this->createMock(QueryBuilder::class),
+                $this->eventDispatcher,
+            ])->getMock();
+
+        // Like a real Solr, the fixture echoes the escaped query as "q" and builds the collation from it.
+        $usedQueries = [];
+        $searchResultSetService->method('doASearch')->willReturnCallback(
+            function (Query $query, SearchRequest $searchRequest) use (&$usedQueries): ResponseAdapter {
+                $usedQueries[] = $searchRequest->getRawUserQuery();
+                return $this->getFakeApacheSolrResponse('fake_solr_response_with_spellCheck_escaped_query.json');
+            },
+        );
+
+        $searchRequest = new SearchRequest([], 0, 0, $typoScriptConfiguration);
+        $searchRequest->setRawQueryString('formuller https://example.org/path');
+
+        $searchResultSetService->search($searchRequest);
+
+        self::assertSame(
+            ['formuller https://example.org/path', 'formular https://example.org/path'],
+            $usedQueries,
+            'The correction must be retried in the form the user typed it, not with the escaping of the "q" parameter.',
+        );
+    }
+
     /**
      * Runs a search with auto-correction enabled where every Solr response is the given zero-hit fixture
      * and returns how often Solr was queried together with the resulting SearchResultSet.
