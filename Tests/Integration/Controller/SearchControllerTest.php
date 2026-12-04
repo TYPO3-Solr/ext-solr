@@ -222,6 +222,83 @@ class SearchControllerTest extends IntegrationTestBase
         );
     }
 
+    /**
+     * Issue #4850: Solr reports the position of the misspelled term in UTF-16 code units, not in bytes.
+     */
+    #[DataProvider('didYouMeanLinkKeepsMultibyteTermsIntactDataProvider')]
+    #[Group('frontend')]
+    #[Test]
+    public function didYouMeanLinkKeepsMultibyteTermsIntact(string $query, string $expectedCorrection): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/indexing_data.csv');
+        $this->addTypoScriptToTemplateRecord(
+            1,
+            /* @lang TYPO3_TypoScript */
+            '
+            plugin.tx_solr.search.spellchecking = 1
+            ',
+        );
+
+        $this->indexPages([1, 2, 3, 4, 5, 6, 7, 8]);
+
+        $resultPage = (string)$this->executeFrontendSubRequest(
+            $this->getPreparedRequest()
+                ->withQueryParameter('tx_solr[q]', $query),
+        )->getBody();
+
+        self::assertStringContainsString('Did you mean', $resultPage, 'Could not find did you mean in response');
+        self::assertStringContainsString(
+            '=' . rawurlencode($expectedCorrection) . '"',
+            str_replace(['+', '&amp;'], ['%20', '"'], $resultPage),
+            'The "did you mean" link must replace the misspelled term only and keep "' . $query . '" intact otherwise.',
+        );
+    }
+
+    public static function didYouMeanLinkKeepsMultibyteTermsIntactDataProvider(): Traversable
+    {
+        yield 'diacritic before the typo' => ['café shoo', 'café shoes'];
+        yield 'CJK before the typo' => ['千兆电 shoo', '千兆电 shoes'];
+        yield 'character outside the BMP before the typo' => ['😀 shoo', '😀 shoes'];
+        yield 'character outside the BMP before the typo, further term behind' => ['😀 shoo men', '😀 shoes men'];
+        yield 'multibyte after the typo' => ['shoo café', 'shoes café'];
+        yield 'character outside the BMP directly before the typo' => ['😀shoo men', '😀shoes men'];
+        yield 'character outside the BMP directly behind the typo' => ['shoo😀 men', 'shoes😀 men'];
+        yield 'several characters outside the BMP' => ['😀😀 shoo 😀 men', '😀😀 shoes 😀 men'];
+        yield 'escaped character before the typo' => ['men: shoo', 'men: shoes'];
+        yield 'escaped characters and character outside the BMP before the typo' => ['😀 (men) shoo', '😀 (men) shoes'];
+        yield 'combining mark before the typo' => ['café shoo men', 'café shoes men'];
+        yield 'joined emoji sequence before the typo' => ['👨‍👩‍👧 shoo men', '👨‍👩‍👧 shoes men'];
+    }
+
+    #[Group('frontend')]
+    #[Test]
+    public function canAutoCorrectATypoNextToAMultibyteTerm(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/indexing_data.csv');
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/indexing_data_multibyte.csv');
+        $this->addTypoScriptToTemplateRecord(
+            1,
+            /* @lang TYPO3_TypoScript */
+            '
+            plugin.tx_solr.search.spellchecking = 1
+            plugin.tx_solr.search.spellchecking {
+                searchUsingSpellCheckerSuggestion = 1
+                numberOfSuggestionsToTry = 1
+            }
+            ',
+        );
+
+        $this->indexPages([1, 2, 3, 4, 5, 6, 7, 8, 20]);
+
+        $resultPage = (string)$this->executeFrontendSubRequest(
+            $this->getPreparedRequest()
+                ->withQueryParameter('tx_solr[q]', '千兆电 shoo'),
+        )->getBody();
+
+        self::assertStringContainsString('Showing results for &quot;千兆电 shoes&quot;', $resultPage, 'Could not find correction message');
+        self::assertStringContainsString('pages/20/0/0/0', $resultPage, 'The corrected search did not find the page with the multibyte term.');
+    }
+
     #[Group('frontend')]
     #[Test]
     public function canAutoCorrectATypo(): void

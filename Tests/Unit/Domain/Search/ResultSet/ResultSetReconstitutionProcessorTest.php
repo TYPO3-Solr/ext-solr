@@ -23,8 +23,10 @@ use ApacheSolrForTypo3\Solr\Domain\Search\SearchRequest;
 use ApacheSolrForTypo3\Solr\System\Configuration\TypoScriptConfiguration;
 use ApacheSolrForTypo3\Solr\System\Solr\ResponseAdapter;
 use ApacheSolrForTypo3\Solr\Tests\Unit\SetUpUnitTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
+use Traversable;
 
 /**
  * Unit test case for the ObjectReconstitutionProcessor.
@@ -137,6 +139,51 @@ class ResultSetReconstitutionProcessorTest extends SetUpUnitTestCase
         $suggestions = array_values($searchResultSet->getSpellCheckingSuggestions());
         self::assertCount(1, $suggestions);
         self::assertSame('formular https://example.org/path', $suggestions[0]->getFullQuery());
+    }
+
+    /**
+     * Issue #4850: Solr reports startOffset/endOffset in UTF-16 code units.
+     */
+    #[DataProvider('spellCheckingSuggestionFullQueryKeepsMultibyteTermsIntactDataProvider')]
+    #[Test]
+    public function spellCheckingSuggestionFullQueryKeepsMultibyteTermsIntact(
+        string $query,
+        string $misspelledTerm,
+        int $startOffset,
+        int $endOffset,
+        string $suggestedTerm,
+        string $expectedFullQuery,
+    ): void {
+        $searchResultSet = new SearchResultSet();
+        $searchResultSet->setUsedSearchRequest($this->createMock(SearchRequest::class));
+        $searchResultSet->setResponse(new ResponseAdapter(json_encode([
+            'responseHeader' => ['status' => 0, 'params' => ['q' => $query]],
+            'response' => ['numFound' => 0, 'start' => 0, 'docs' => []],
+            'spellcheck' => [
+                'suggestions' => [
+                    $misspelledTerm,
+                    ['numFound' => 1, 'startOffset' => $startOffset, 'endOffset' => $endOffset, 'suggestion' => [$suggestedTerm]],
+                ],
+            ],
+        ], JSON_THROW_ON_ERROR)));
+
+        (new ResultSetReconstitutionProcessor())->process($searchResultSet);
+
+        $suggestions = array_values($searchResultSet->getSpellCheckingSuggestions());
+        self::assertCount(1, $suggestions);
+        self::assertSame($expectedFullQuery, $suggestions[0]->getFullQuery());
+    }
+
+    public static function spellCheckingSuggestionFullQueryKeepsMultibyteTermsIntactDataProvider(): Traversable
+    {
+        yield 'diacritic before the typo' => ['café restarant', 'restarant', 5, 14, 'restaurant', 'café restaurant'];
+        yield 'CJK around the typo' => ['千兆电 shoo 冗电', 'shoo', 4, 8, 'shoes', '千兆电 shoes 冗电'];
+        yield 'query of issue #4850' => ['-6千兆电-冗电】8310', '8310', 9, 13, '8300', '-6千兆电-冗电】8300'];
+        yield 'character outside the BMP counts as two units' => ['😀 shoo men', 'shoo', 3, 7, 'shoes', '😀 shoes men'];
+        yield 'multibyte after the typo' => ['shoo café', 'shoo', 0, 4, 'shoes', 'shoes café'];
+        yield 'offsets behind the end of the query fall back to word replacement' => ['café shoo', 'shoo', 20, 24, 'shoes', 'café shoes'];
+        yield 'start offset inside a character outside the BMP falls back to word replacement' => ['😀 shoo men', 'shoo', 1, 7, 'shoes', '😀 shoes men'];
+        yield 'end offset inside a character outside the BMP falls back to word replacement' => ['shoo 😀 men', 'shoo', 0, 6, 'shoes', 'shoes 😀 men'];
     }
 
     #[Test]

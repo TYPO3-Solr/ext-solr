@@ -275,8 +275,16 @@ class ResultSetReconstitutionProcessor implements SearchResultSetProcessor
             return $suggestedTerm;
         }
 
-        if ($endOffset > $startOffset && $endOffset <= strlen($originalQuery)) {
-            return substr($originalQuery, 0, $startOffset) . $suggestedTerm . substr($originalQuery, $endOffset);
+        // Solr reports the offsets in UTF-16 code units, which are neither bytes nor characters in PHP.
+        // In UTF-16LE every code unit is two bytes, so substr() cuts exactly there; mb_substr() would count characters.
+        $originalQueryInUtf16 = mb_convert_encoding($originalQuery, 'UTF-16LE', 'UTF-8');
+        if ($endOffset > $startOffset && $endOffset * 2 <= strlen($originalQueryInUtf16)) {
+            $before = substr($originalQueryInUtf16, 0, $startOffset * 2);
+            $after = substr($originalQueryInUtf16, $endOffset * 2);
+            // An offset inside a surrogate pair would cut a character in half.
+            if (mb_check_encoding($before, 'UTF-16LE') && mb_check_encoding($after, 'UTF-16LE')) {
+                return mb_convert_encoding($before, 'UTF-8', 'UTF-16LE') . $suggestedTerm . mb_convert_encoding($after, 'UTF-8', 'UTF-16LE');
+            }
         }
 
         if ($misspelledTerm === '') {
