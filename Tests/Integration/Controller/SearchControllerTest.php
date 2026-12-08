@@ -587,6 +587,39 @@ class SearchControllerTest extends IntegrationTestBase
 
     #[Group('frontend')]
     #[Test]
+    public function canRenderResultsWithNumericFilterKeysInAssocUrlParameterStyle(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/indexing_data.csv');
+        $this->addTypoScriptToTemplateRecord(
+            1,
+            /* @lang TYPO3_TypoScript */
+            '
+            plugin.tx_solr.search {
+                faceting = 1
+                faceting.urlParameterStyle = assoc
+                faceting.facets.type {
+                    label = Content Type
+                    field = type
+                }
+            }
+            ',
+        );
+
+        $this->indexPages([1, 2, 3, 4, 5, 6, 7, 8]);
+
+        $resultPage = (string)$this->executeFrontendSubRequest(
+            $this->getPreparedRequest()
+                ->withQueryParameter('tx_solr[q]', '*')
+                ->withQueryParameter('tx_solr[filter][0]', '123')
+                ->withQueryParameter('tx_solr[filter][type:pages]', '1'),
+        )->getBody();
+
+        self::assertStringContainsString('results-entry', $resultPage, 'Numeric filter keys must not break the search in assoc URL parameter style');
+        self::assertStringContainsString('remove-facet-option', $resultPage, 'The valid assoc filter next to the numeric one must still be applied');
+    }
+
+    #[Group('frontend')]
+    #[Test]
     public function removeOptionLinkWillBeShownWhenAFacetOptionLeadsToAZeroResults(): void
     {
         $this->importCSVDataSet(__DIR__ . '/Fixtures/indexing_data.csv');
