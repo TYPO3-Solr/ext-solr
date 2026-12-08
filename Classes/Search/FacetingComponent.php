@@ -217,7 +217,8 @@ class FacetingComponent implements LoggerAwareInterface
         }
 
         foreach ($filters as $filter) {
-            if (!str_contains($filter, ':')) {
+            // assoc keys like `tx_solr[filter][0]` arrive as int and can never name a facet
+            if (!is_string($filter) || !str_contains($filter, ':')) {
                 continue;
             }
 
