@@ -594,4 +594,48 @@ class FacetingComponentTest extends SetUpUnitTestCase
             . 'Probably they are not delegated to Apache Solr query, which leads to a non functional faceting.',
         );
     }
+
+    /**
+     * PHP casts numeric-string array keys to int, so legacy URLs like `tx_solr[filter][0]=123`
+     * reach the assoc branch with int filters.
+     */
+    #[Test]
+    public function getFiltersByFacetNameIgnoresNumericKeysInAssocUrlParameterStyle(): void
+    {
+        $facetingModifierStub = new class ($this->createMock(FacetRegistry::class)) extends FacetingComponent {
+            public function callGetFiltersByFacetName(SearchRequest $searchRequest, array $allFacets): array
+            {
+                return parent::getFiltersByFacetName($searchRequest, $allFacets);
+            }
+        };
+
+        $typoScriptConfigurationMock = $this->createMock(TypoScriptConfiguration::class);
+        $typoScriptConfigurationMock->method('getSearchFacetingUrlParameterStyle')
+            ->willReturn(UrlFacetContainer::PARAMETER_STYLE_ASSOC);
+
+        /** @var SearchRequest|MockObject $searchRequestMock */
+        $searchRequestMock = $this->createMock(SearchRequest::class);
+        $searchRequestMock->method('getArguments')->willReturn([
+            'filter' => [
+                0 => '123',
+                'type:pages' => '1',
+                42 => 'type:pages',
+            ],
+        ]);
+        $searchRequestMock->method('getContextTypoScriptConfiguration')
+            ->willReturn($typoScriptConfigurationMock);
+
+        self::assertSame(
+            ['type' => ['pages']],
+            $facetingModifierStub->callGetFiltersByFacetName(
+                $searchRequestMock,
+                [
+                    'type.' => [
+                        'label' => 'Content Type',
+                        'field' => 'type',
+                    ],
+                ],
+            ),
+        );
+    }
 }
