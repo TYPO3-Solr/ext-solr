@@ -172,7 +172,7 @@ class AccessFilterPluginInstalledStatus extends AbstractSolrStatus
     {
         $pluginsInformation = $adminService->getPluginsInformation();
 
-        $description = $pluginsInformation->plugins->OTHER->{self::PLUGIN_CLASS_NAME}->description;
+        $description = $pluginsInformation->plugins->OTHER->{self::PLUGIN_CLASS_NAME}->description ?? '';
         $matches = [];
         preg_match_all('/.*\(Version: (?<version>[^\)]*)\)/ums', $description, $matches);
         $rawVersion = $matches['version'][0] ?? '';
