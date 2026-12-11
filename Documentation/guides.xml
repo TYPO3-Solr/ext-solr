@@ -13,9 +13,9 @@
 	  project-repository="https://github.com/TYPO3-Solr/ext-solr"
 	  project-issues="https://github.com/TYPO3-Solr/ext-solr/issues"
 	  project-discussions="https://typo3.slack.com/archives/C02FF05Q4"
-	  edit-on-github-branch="main"
+	  edit-on-github-branch="release-14.0.x"
 	  edit-on-github="TYPO3-Solr/ext-solr"
-	  typo3-core-preferred="main"
+	  typo3-core-preferred="14.3"
   />
   <project
 	  title="Apache Solr for TYPO3"

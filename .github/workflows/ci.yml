@@ -3,11 +3,11 @@ run-name: "${{ inputs.runName || github.event.pull_request.title }}"
 
 on:
   push:
-    branches: [ main, release-13.1.x, release-12.1.x, release-11.6.x, release-11.2.x, task/*_compatibility, security/* ]
+    branches: [ main, release-14.0.x ]
     tags:
       - "**"
   pull_request:
-    branches: [ main, release-13.1.x, release-12.1.x, release-11.6.x, release-11.2.x, task/*_compatibility, security/* ]
+    branches: [ main, release-14.0.x ]
   workflow_dispatch:
     inputs:
       purpose:
@@ -16,7 +16,7 @@ on:
         type: string
       runName:
         description: 'Run name to show in actions'
-        default: 'EXT:solr build for main branch.'
+        default: 'EXT:solr build for release-14.0.x branch.'
         required: false
         type: string
 
@@ -28,7 +28,7 @@ env:
   TESTING_SOLR_PORT: 8983
   LOCAL_VOLUME_NAME: 'solrci-volume'
   LOCAL_VOLUME_PATH: '/home/runner/work/ext-solr/ext-solr/.Build/data-solr'
-  BRANCH_NAME: 'main'
+  BRANCH_NAME: 'release-14.0.x'
 
 jobs:
   ci_bootstrapping:
@@ -262,7 +262,6 @@ jobs:
     needs: tests
     if: |
       (
-        github.ref == 'refs/heads/main' ||
         startsWith(github.ref, 'refs/heads/release-') ||
         startsWith(github.ref, 'refs/tags/')
       )
