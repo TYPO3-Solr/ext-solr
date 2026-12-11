@@ -16,14 +16,6 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v6
-      - name: Remote-Workflow on release-13.1.x
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh workflow run .github/workflows/ci.yml \
-            --ref release-13.1.x \
-            -f purpose="Test EXT:solr on release-13.1.x with the current state of TYPO3 13 to identify potential new issues."
-
       - name: Remote-Workflow on main
         env:
           GH_TOKEN: ${{ github.token }}
@@ -31,3 +23,11 @@ jobs:
           gh workflow run .github/workflows/ci.yml \
             --ref main \
             -f purpose="Test EXT:solr on main with the current state of TYPO3 14 to identify potential new issues."
+
+      - name: Remote-Workflow on release-13.2.x
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run .github/workflows/ci.yml \
+            --ref release-13.2.x \
+            -f purpose="Test EXT:solr on release-13.2.x with the current state of TYPO3 13 to identify potential new issues."
