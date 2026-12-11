@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Released EXT:solr version of this branch to rebuild, e.g. 14.0.2'
+        description: 'Released EXT:solr version of this branch to rebuild, e.g. 14.0.3'
         required: true
         type: string
 
@@ -92,8 +92,8 @@ jobs:
             org.opencontainers.image.created=${{ env.NOW }}
             org.opencontainers.image.source=${{github.server_url}}/${{github.repository}}
             org.opencontainers.image.revision=${{ env.BUILD_SHA }}
-            org.opencontainers.image.url=https://docs.typo3.org/p/apache-solr-for-typo3/solr/main/en-us/Appendix/DockerTweaks.html
-            org.opencontainers.image.documentation=https://docs.typo3.org/p/apache-solr-for-typo3/solr/main/en-us/Index.html
+            org.opencontainers.image.url=https://docs.typo3.org/p/apache-solr-for-typo3/solr/14.0/en-us/Appendix/DockerTweaks.html
+            org.opencontainers.image.documentation=https://docs.typo3.org/p/apache-solr-for-typo3/solr/14.0/en-us/Index.html
 
       -
         name: Set up QEMU

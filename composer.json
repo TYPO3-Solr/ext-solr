@@ -175,7 +175,7 @@
   },
   "extra": {
     "branch-alias": {
-      "dev-main": "14.0.x-dev"
+      "dev-release-14.0.x": "14.0.x-dev"
     },
     "typo3/cms": {
       "extension-key": "solr",
