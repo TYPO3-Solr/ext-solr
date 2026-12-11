@@ -28,7 +28,9 @@ jobs:
       DOCKER_PLATFORMS: "linux/amd64 linux/arm64 linux/ppc64le"
       # Maintained branches and the version prefix of their releases.
       RELEASE_LINES: |
-        main 14
+        main 14.1
+        release-14.0.x 14.0
+        release-13.2.x 13.2
         release-13.1.x 13.1
         release-12.1.x 12.1
         release-11.6.x 11.6

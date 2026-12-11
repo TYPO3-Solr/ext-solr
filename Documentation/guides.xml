@@ -20,7 +20,7 @@
   <project
 	  title="Apache Solr for TYPO3"
 	  release="14.0.3"
-	  version="14.0"
+	  version="14.1"
 	  copyright="since 2009 by dkd &amp; contributors"
   />
 </guides>
