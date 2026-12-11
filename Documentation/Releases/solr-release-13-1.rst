@@ -7,6 +7,40 @@ Releases 13.1
 ..  include:: HintAboutOutdatedChangelog.rst.txt
 
 
+Release 13.1.6
+==============
+
+Maintenance release with bug fixes for mount points, spellchecking, sorting and the status
+reports, and with docker images that are published and rebuilt by GitHub Actions.
+
+All Changes
+~~~~~~~~~~~
+
+*   [FEATURE] GitHub Actions docker image publishing on release and manually by @dkd-kaehm in `#4854 <https://github.com/TYPO3-Solr/ext-solr/pull/4854>`_
+*   [FEATURE] Smoke test docker image rebuilds of releases by @dkd-kaehm in `#4863 <https://github.com/TYPO3-Solr/ext-solr/pull/4863>`_
+*   [BUGFIX] Ignore workspace mount points when updating mounted pages by @ArifKobel in `#4892 <https://github.com/TYPO3-Solr/ext-solr/pull/4892>`_
+*   [BUGFIX] Inject logger into FacetingComponent via autoconfigure by @freshworkx in `#4890 <https://github.com/TYPO3-Solr/ext-solr/pull/4890>`_
+*   [BUGFIX] Fix exception in MountPagesUpdater when mount point has indexing disabled by @dmitryd in `#4891 <https://github.com/TYPO3-Solr/ext-solr/pull/4891>`_
+*   [BUGFIX] Handle missing plugins information in status reports by @dkd-kaehm in `#4888 <https://github.com/TYPO3-Solr/ext-solr/pull/4888>`_
+*   [BUGFIX] Ignore numeric filter keys in assoc URL parameter style by @dkd-kaehm in `#4887 <https://github.com/TYPO3-Solr/ext-solr/pull/4887>`_
+*   [BUGFIX] Keep multibyte terms intact in spellcheck suggestions by @dkd-kaehm in `#4883 <https://github.com/TYPO3-Solr/ext-solr/pull/4883>`_
+*   [BUGFIX] Unescape spellcheck corrections before retrying the search by @dkd-kaehm in `#4880 <https://github.com/TYPO3-Solr/ext-solr/pull/4880>`_
+*   [BUGFIX] Prevent endless recursion in spellchecking auto-correction by @dkd-dobberkau in `#4874 <https://github.com/TYPO3-Solr/ext-solr/pull/4874>`_
+*   [BUGFIX] Protect lowercase spellings of TYPO3 from word splitting by @dkd-dobberkau in `#4870 <https://github.com/TYPO3-Solr/ext-solr/pull/4870>`_
+*   [BUGFIX] Exclude content by class with libxml2 >= 2.14 by @dkd-kaehm in `#4834 <https://github.com/TYPO3-Solr/ext-solr/pull/4834>`_
+*   [BUGFIX] Ignore sortings with an unknown option name by @SvenJuergens in `#4822 <https://github.com/TYPO3-Solr/ext-solr/pull/4822>`_
+*   [BUGFIX] Malformed sorting direction throws an error by @dkd-kaehm in `#4822 <https://github.com/TYPO3-Solr/ext-solr/pull/4822>`_
+*   [BUGFIX] Avoid has()/get() race when reading TypoScript from cache by @calien666 in `#4816 <https://github.com/TYPO3-Solr/ext-solr/pull/4816>`_
+*   [BUGFIX] move FluidViewAdapter ns to EXT:fluid instead of EXT:core by @dkd-kaehm in `#4811 <https://github.com/TYPO3-Solr/ext-solr/pull/4811>`_
+*   [BUGFIX] Avoid warning for non-translatable records in free content mode by @SirFunset in `#4805 <https://github.com/TYPO3-Solr/ext-solr/pull/4805>`_
+*   [BUGFIX] Accept integer values for long fields by @georg-tiefenbrunn in `#4809 <https://github.com/TYPO3-Solr/ext-solr/pull/4809>`_
+*   [BUGFIX] plugins namespace is not used on spell-checking suggestion link by @dkd-kaehm in `#4803 <https://github.com/TYPO3-Solr/ext-solr/pull/4803>`_
+*   [BUGFIX] follow up of: Reject data sets listing a column twice in fixtures by testing-framework by @dkd-kaehm in `#4799 <https://github.com/TYPO3-Solr/ext-solr/pull/4799>`_
+*   [TASK] Don't use the commit message as run title by @dkd-kaehm in `#4861 <https://github.com/TYPO3-Solr/ext-solr/pull/4861>`_
+*   [TASK] Run tests on ubuntu-26.04 and PHP 8.2 on ubuntu-24.04 by @dkd-kaehm in `#4834 <https://github.com/TYPO3-Solr/ext-solr/pull/4834>`_
+*   [TASK] Split CI build into steps, run static analysis once by @dkd-kaehm in `#4834 <https://github.com/TYPO3-Solr/ext-solr/pull/4834>`_
+*   [DOCS] clean up not available ``plugin.tx_solr.search.query.getParameter`` setting by @dkd-kaehm in `#4803 <https://github.com/TYPO3-Solr/ext-solr/pull/4803>`_
+
 Release 13.1.5
 ==============
 
