@@ -31,8 +31,9 @@ fi
 key="$("${INPUTS}" < composer.json | sed -n 's/^key=//p')"
 readonly LABEL="EXT:${key}"
 
+# A release branch may carry no issue templates: GitHub reads them from the default branch only.
 # Checked before the first write, so a failure leaves nothing half-stamped.
-if ! grep -q "${LABEL} Version: \[e\.g\. " "${BUG_REPORT}"; then
+if [ -f "${BUG_REPORT}" ] && ! grep -q "${LABEL} Version: \[e\.g\. " "${BUG_REPORT}"; then
   echo >&2 "${BUG_REPORT} carries no \"${LABEL} Version: [e.g. ...]\" line."
   echo >&2 'Add one, so the template names the version this release is about.'
   exit 1
@@ -44,7 +45,9 @@ previous="$(sed -n 's/.*release="\([^"]*\)".*/\1/p' "${GUIDES}")"
 sed -i "s/release=\"[^\"]*\"/release=\"${version}\"/" "${GUIDES}"
 echo "${GUIDES}: ${previous} -> ${version}"
 
-previous="$(sed -n "s/.*${LABEL} Version: \[e\.g\. \([^]]*\)\].*/\1/p" "${BUG_REPORT}")"
-sed -i "s/\(${LABEL} Version: \[e\.g\. \)[^]]*\]/\1${version}]/" "${BUG_REPORT}"
-echo "${BUG_REPORT}: ${previous} -> ${version}"
+if [ -f "${BUG_REPORT}" ]; then
+  previous="$(sed -n "s/.*${LABEL} Version: \[e\.g\. \([^]]*\)\].*/\1/p" "${BUG_REPORT}")"
+  sed -i "s/\(${LABEL} Version: \[e\.g\. \)[^]]*\]/\1${version}]/" "${BUG_REPORT}"
+  echo "${BUG_REPORT}: ${previous} -> ${version}"
+fi
 echo 'Commit this as "[Release] '"${version}"'", then tag it on the GitHub release page.'
