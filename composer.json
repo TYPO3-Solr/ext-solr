@@ -175,11 +175,11 @@
   },
   "extra": {
     "branch-alias": {
-      "dev-main": "14.0.x-dev"
+      "dev-main": "14.1.x-dev"
     },
     "typo3/cms": {
       "extension-key": "solr",
-      "version": "14.0.x-dev",
+      "version": "14.1.x-dev",
       "Package": {
         "providesPackages": {
           "solarium/solarium": "Resources/Private/Php/ComposerLibraries/vendor",
