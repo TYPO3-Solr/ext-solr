@@ -7,12 +7,45 @@ Releases 14.0
 Release 14.0.3
 ==============
 
+Maintenance release with bug fixes for mount points, spellchecking, sorting and the garbage
+collector, and with docker images that are published and rebuilt by GitHub Actions.
+
 All Changes
 -----------
 
-*   [FEATURE] Add ``_stringLowerCaseS`` + ``_stringLowerCaseM`` dynamic fields by Rafael Kähm in `#4810 <https://github.com/TYPO3-Solr/ext-solr/pull/4810>`_
+*   [FEATURE] Add ``_stringLowerCaseS`` + ``_stringLowerCaseM`` dynamic fields by @dkd-kaehm in `#4810 <https://github.com/TYPO3-Solr/ext-solr/pull/4810>`_
     To keep the things simple, we'll avoid adding that feature as breaking change in proper schema change.
     So if you really want that feature, please apply the changes on your Apache Solr Server manually.
+*   [FEATURE] GitHub Actions docker image publishing on release and manually by @dkd-kaehm in `#4853 <https://github.com/TYPO3-Solr/ext-solr/pull/4853>`_
+*   [FEATURE] Rebuild docker images on base image updates by @dkd-kaehm in `#4862 <https://github.com/TYPO3-Solr/ext-solr/pull/4862>`_
+*   [BUGFIX] Ignore workspace mount points when updating mounted pages by @ArifKobel in `#4826 <https://github.com/TYPO3-Solr/ext-solr/pull/4826>`_
+*   [BUGFIX] Inject logger into FacetingComponent via autoconfigure by @freshworkx in `#4881 <https://github.com/TYPO3-Solr/ext-solr/pull/4881>`_
+*   [BUGFIX] Fix exception in MountPagesUpdater when mount point has indexing disabled by @dmitryd in `#4338 <https://github.com/TYPO3-Solr/ext-solr/pull/4338>`_
+*   [BUGFIX] Ignore numeric filter keys in assoc URL parameter style by @dkd-kaehm in `#4886 <https://github.com/TYPO3-Solr/ext-solr/pull/4886>`_
+*   [BUGFIX] Keep multibyte terms intact in spellcheck suggestions by @dkd-kaehm in `#4882 <https://github.com/TYPO3-Solr/ext-solr/pull/4882>`_
+*   [BUGFIX] Unescape spellcheck corrections before retrying the search by @dkd-kaehm in `def52a900 <https://github.com/TYPO3-Solr/ext-solr/commit/def52a90086e748510960638c1b61744d6cf9ce8>`_
+*   [BUGFIX] Prevent endless recursion in spellchecking auto-correction by @dkd-dobberkau in `#4873 <https://github.com/TYPO3-Solr/ext-solr/pull/4873>`_
+*   [BUGFIX] Protect lowercase spellings of TYPO3 from word splitting by @dkd-dobberkau in `#4869 <https://github.com/TYPO3-Solr/ext-solr/pull/4869>`_
+*   [BUGFIX] Properly change outdated configuration name "llm" to "language-models" by @koehnlein in `#4836 <https://github.com/TYPO3-Solr/ext-solr/pull/4836>`_
+*   [BUGFIX] Accept the dates of the statistics filter by @dkd-dobberkau in `#4839 <https://github.com/TYPO3-Solr/ext-solr/pull/4839>`_
+*   [BUGFIX] Remove default language documents of pages hidden in default language by @dkd-kaehm in `#4827 <https://github.com/TYPO3-Solr/ext-solr/pull/4827>`_
+*   [BUGFIX] Exclude content by class with libxml2 >= 2.14 by @dkd-kaehm in `#4833 <https://github.com/TYPO3-Solr/ext-solr/pull/4833>`_
+*   [BUGFIX] Ignore sortings with an unknown option name by @SvenJuergens in `#4804 <https://github.com/TYPO3-Solr/ext-solr/pull/4804>`_
+*   [BUGFIX] Malformed sorting direction throws an error by @dkd-kaehm in `#4804 <https://github.com/TYPO3-Solr/ext-solr/pull/4804>`_
+*   [BUGFIX] Avoid has()/get() race when reading TypoScript from cache by @calien666 in `#4815 <https://github.com/TYPO3-Solr/ext-solr/pull/4815>`_
+*   [BUGFIX] NormalizedParams::getSiteUrl() host truncation in CLI context by @dkd-kaehm in `#4812 <https://github.com/TYPO3-Solr/ext-solr/pull/4812>`_
+*   [BUGFIX] Avoid warning for non-translatable records in free content mode by @SirFunset in `#4806 <https://github.com/TYPO3-Solr/ext-solr/pull/4806>`_
+*   [BUGFIX] Accept integer values for long fields by @georg-tiefenbrunn in `#4808 <https://github.com/TYPO3-Solr/ext-solr/pull/4808>`_
+*   [BUGFIX] plugins namespace is not used on spell-checking suggestion link by @dkd-kaehm in `#4802 <https://github.com/TYPO3-Solr/ext-solr/pull/4802>`_
+*   [BUGFIX] follow up of: Reject data sets listing a column twice in fixtures by testing-framework by @dkd-kaehm in `#4798 <https://github.com/TYPO3-Solr/ext-solr/pull/4798>`_
+*   [TASK] Cover the Text to Vector report without a reachable Solr server by @dkd-kaehm in `#4889 <https://github.com/TYPO3-Solr/ext-solr/pull/4889>`_
+*   [TASK] Make the code pass PHPStan 2.4 by @dkd-kaehm in `#4882 <https://github.com/TYPO3-Solr/ext-solr/pull/4882>`_
+*   [TASK] Clean up garbage remover and GarbageHandler by @dkd-kaehm in `#4827 <https://github.com/TYPO3-Solr/ext-solr/pull/4827>`_
+*   [TASK] Run tests on ubuntu-26.04 and PHP 8.2 on ubuntu-24.04 by @dkd-kaehm in `#4833 <https://github.com/TYPO3-Solr/ext-solr/pull/4833>`_
+*   [TASK] Split CI build into steps, run static analysis once by @dkd-kaehm in `#4833 <https://github.com/TYPO3-Solr/ext-solr/pull/4833>`_
+*   [DOCS] Add security policy by @dkd-kaehm in `#4879 <https://github.com/TYPO3-Solr/ext-solr/pull/4879>`_
+*   [DOCS] clean up not available ``plugin.tx_solr.search.query.getParameter`` setting by @dkd-kaehm in `#4802 <https://github.com/TYPO3-Solr/ext-solr/pull/4802>`_
+
 
 Release 14.0.2
 ==============
