@@ -22,7 +22,9 @@ use ApacheSolrForTypo3\Solr\Domain\Index\Queue\UpdateHandler\Events\RecordDelete
 use ApacheSolrForTypo3\Solr\Domain\Index\Queue\UpdateHandler\Events\RecordGarbageCheckEvent;
 use ApacheSolrForTypo3\Solr\Domain\Index\Queue\UpdateHandler\GarbageHandler;
 use ApacheSolrForTypo3\Solr\System\TCA\TCAService;
+use ApacheSolrForTypo3\Solr\Traits\DataHandlerHookIsolationTrait;
 use Psr\EventDispatcher\EventDispatcherInterface;
+use Throwable;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\SingletonInterface;
@@ -37,6 +39,8 @@ use UnexpectedValueException;
  */
 class GarbageCollector implements SingletonInterface
 {
+    use DataHandlerHookIsolationTrait;
+
     protected array $trackedRecords = [];
 
     protected TCAService $tcaService;
@@ -65,18 +69,22 @@ class GarbageCollector implements SingletonInterface
      */
     public function processCmdmap_preProcess($command, $table, $uid, $value, DataHandler $tceMain): void
     {
-        // workspaces: process command map only for LIVE workspace
-        if (($GLOBALS['BE_USER']->workspace ?? null) != 0) {
-            return;
-        }
+        try {
+            // workspaces: process command map only for LIVE workspace
+            if (($GLOBALS['BE_USER']->workspace ?? null) != 0) {
+                return;
+            }
 
-        if ($command === 'delete') {
-            $this->eventDispatcher->dispatch(
-                new RecordDeletedEvent((int)$uid, (string)$table),
-            );
-        } elseif ($command === 'move' && $table === 'pages') {
-            $pageRow = BackendUtility::getRecord('pages', $uid);
-            $this->trackedRecords['pages'][$uid] = $pageRow;
+            if ($command === 'delete') {
+                $this->eventDispatcher->dispatch(
+                    new RecordDeletedEvent((int)$uid, (string)$table),
+                );
+            } elseif ($command === 'move' && $table === 'pages') {
+                $pageRow = BackendUtility::getRecord('pages', $uid);
+                $this->trackedRecords['pages'][$uid] = $pageRow;
+            }
+        } catch (Throwable $exception) {
+            $this->logSwallowedHookFailure(__FUNCTION__, (string)$table, $uid, $tceMain, $exception);
         }
     }
 
@@ -107,13 +115,17 @@ class GarbageCollector implements SingletonInterface
      */
     public function processCmdmap_postProcess($command, $table, $uid, $value, DataHandler $tceMain): void
     {
-        // workspaces: collect garbage only for LIVE workspace
-        if ($command === 'move' && $table === 'pages' && ($GLOBALS['BE_USER']->workspace ?? null) == 0) {
-            $event = new PageMovedEvent((int)$uid);
-            if (($this->trackedRecords['pages'][$uid] ?? null) !== null) {
-                $event->setPreviousParentId((int)$this->trackedRecords['pages'][$uid]['pid']);
+        try {
+            // workspaces: collect garbage only for LIVE workspace
+            if ($command === 'move' && $table === 'pages' && ($GLOBALS['BE_USER']->workspace ?? null) == 0) {
+                $event = new PageMovedEvent((int)$uid);
+                if (($this->trackedRecords['pages'][$uid] ?? null) !== null) {
+                    $event->setPreviousParentId((int)$this->trackedRecords['pages'][$uid]['pid']);
+                }
+                $this->eventDispatcher->dispatch($event);
             }
-            $this->eventDispatcher->dispatch($event);
+        } catch (Throwable $exception) {
+            $this->logSwallowedHookFailure(__FUNCTION__, (string)$table, $uid, $tceMain, $exception);
         }
     }
 
@@ -132,33 +144,37 @@ class GarbageCollector implements SingletonInterface
      */
     public function processDatamap_preProcessFieldArray($incomingFields, $table, $uid, DataHandler $tceMain): void
     {
-        if (!is_int($uid)) {
-            // a newly created record, skip
-            return;
+        try {
+            if (!is_int($uid)) {
+                // a newly created record, skip
+                return;
+            }
+
+            $uid = (int)$uid;
+            $table = (string)$table;
+            if (Util::isDraftRecord($table, $uid)) {
+                // skip workspaces: collect garbage only for LIVE workspace
+                return;
+            }
+
+            $hasConfiguredEnableColumnForFeGroup = $this->tcaService->isEnableColumn($table, 'fe_group');
+            if (!$hasConfiguredEnableColumnForFeGroup) {
+                return;
+            }
+
+            $record = $this->getGarbageHandler()->getRecordWithFieldRelevantForGarbageCollection($table, $uid);
+            // If no record could be found skip further processing
+            if (empty($record)) {
+                return;
+            }
+
+            $record = $this->tcaService->normalizeFrontendGroupField($table, $record);
+
+            // keep previous state of important fields for later comparison
+            $this->trackedRecords[$table][$uid] = $record;
+        } catch (Throwable $exception) {
+            $this->logSwallowedHookFailure(__FUNCTION__, (string)$table, $uid, $tceMain, $exception);
         }
-
-        $uid = (int)$uid;
-        $table = (string)$table;
-        if (Util::isDraftRecord($table, $uid)) {
-            // skip workspaces: collect garbage only for LIVE workspace
-            return;
-        }
-
-        $hasConfiguredEnableColumnForFeGroup = $this->tcaService->isEnableColumn($table, 'fe_group');
-        if (!$hasConfiguredEnableColumnForFeGroup) {
-            return;
-        }
-
-        $record = $this->getGarbageHandler()->getRecordWithFieldRelevantForGarbageCollection($table, $uid);
-        // If no record could be found skip further processing
-        if (empty($record)) {
-            return;
-        }
-
-        $record = $this->tcaService->normalizeFrontendGroupField($table, $record);
-
-        // keep previous state of important fields for later comparison
-        $this->trackedRecords[$table][$uid] = $record;
     }
 
     /**
@@ -177,31 +193,35 @@ class GarbageCollector implements SingletonInterface
      */
     public function processDatamap_afterDatabaseOperations($status, $table, $uid, array $fields, DataHandler $tceMain): void
     {
-        if ($status === 'new') {
-            // a newly created record, skip
-            return;
-        }
+        try {
+            if ($status === 'new') {
+                // a newly created record, skip
+                return;
+            }
 
-        $uid = (int)$uid;
-        $table = (string)$table;
-        if (Util::isDraftRecord($table, $uid)) {
-            // skip workspaces: collect garbage only for LIVE workspace
-            return;
-        }
+            $uid = (int)$uid;
+            $table = (string)$table;
+            if (Util::isDraftRecord($table, $uid)) {
+                // skip workspaces: collect garbage only for LIVE workspace
+                return;
+            }
 
-        $updatedRecord = $this->getGarbageHandler()->getRecordWithFieldRelevantForGarbageCollection($table, $uid);
-        if (empty($updatedRecord)) {
-            return;
-        }
+            $updatedRecord = $this->getGarbageHandler()->getRecordWithFieldRelevantForGarbageCollection($table, $uid);
+            if (empty($updatedRecord)) {
+                return;
+            }
 
-        $this->eventDispatcher->dispatch(
-            new RecordGarbageCheckEvent(
-                $uid,
-                $table,
-                $fields,
-                $this->hasFrontendGroupsRemoved($table, $updatedRecord),
-            ),
-        );
+            $this->eventDispatcher->dispatch(
+                new RecordGarbageCheckEvent(
+                    $uid,
+                    $table,
+                    $fields,
+                    $this->hasFrontendGroupsRemoved($table, $updatedRecord),
+                ),
+            );
+        } catch (Throwable $exception) {
+            $this->logSwallowedHookFailure(__FUNCTION__, (string)$table, $uid, $tceMain, $exception);
+        }
     }
 
     /**
