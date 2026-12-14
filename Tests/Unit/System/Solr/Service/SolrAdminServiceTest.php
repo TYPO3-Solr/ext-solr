@@ -99,11 +99,26 @@ final class SolrAdminServiceTest extends SetUpUnitTestCase
     {
         $fakeTestSchema = self::getFixtureContentByName('solrconfig.xml');
         $fakedSolrConfigResponse = $this->createMock(ResponseAdapter::class);
+        $fakedSolrConfigResponse->method('getHttpStatus')->willReturn(200);
         $fakedSolrConfigResponse->expects(self::once())->method('getRawResponse')->willReturn($fakeTestSchema);
 
         $this->assertGetRequestIsTriggered('http://localhost:8983/solr/core_en/admin/file?file=solrconfig.xml', $fakedSolrConfigResponse);
         $expectedSchemaVersion = 'tx_solr-9-9-9--20221020';
         self::assertSame($expectedSchemaVersion, $this->adminService->getSolrconfigName(), 'SolrAdminService could not parse the solrconfig version as expected');
+    }
+
+    #[Test]
+    public function getSolrConfigNameReturnsNullWhenAdminFileEndpointIsForbidden(): void
+    {
+        // Hosted Solr answers /admin/file with an HTML error page from the reverse proxy
+        $forbiddenResponse = new ResponseAdapter(
+            "<html>\n<head><title>403 Forbidden</title></head>\n<body>\n<center><h1>403 Forbidden</h1></center>\n<hr><center>nginx</center>\n</body>\n</html>\n",
+            403,
+            'Forbidden',
+        );
+
+        $this->assertGetRequestIsTriggered('http://localhost:8983/solr/core_en/admin/file?file=solrconfig.xml', $forbiddenResponse);
+        self::assertNull($this->adminService->getSolrconfigName());
     }
 
     protected function assertGetRequestIsTriggered(string $url, mixed $fakeResponse): void

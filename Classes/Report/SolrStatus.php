@@ -219,7 +219,7 @@ class SolrStatus extends AbstractSolrStatus
     protected function checkSolrConfigName(SolrAdminService $solrAdminService): string
     {
         try {
-            $solrConfigMessage = $solrAdminService->getSolrconfigName();
+            $solrConfigMessage = $solrAdminService->getSolrconfigName() ?? 'not readable (access to solrconfig.xml is restricted)';
         } catch (Throwable $e) {
             $this->responseStatus = ContextualFeedbackSeverity::ERROR;
             $solrConfigMessage = 'Error determining solr config: ' . $e->getMessage();

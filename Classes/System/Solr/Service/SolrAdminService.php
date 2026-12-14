@@ -171,13 +171,16 @@ class SolrAdminService extends AbstractSolrService
      * Gets the name of the solrconfig.xml file installed and in use on the Solr
      * server.
      *
-     * @return string|null Name of the active solrconfig.xml
+     * @return string|null Name of the active solrconfig.xml, null if the file is not readable (e.g. restricted by the Solr host)
      */
     public function getSolrconfigName(): ?string
     {
         if (is_null($this->solrconfigName)) {
             $solrconfigXmlUrl = $this->_constructUrl(self::FILE_SERVLET, ['file' => 'solrconfig.xml']);
             $response = $this->_sendRawGet($solrconfigXmlUrl);
+            if ($response->getHttpStatus() !== 200) {
+                return null;
+            }
             $solrconfigXml = simplexml_load_string($response->getRawResponse());
             if ($solrconfigXml === false) {
                 throw new InvalidArgumentException(
