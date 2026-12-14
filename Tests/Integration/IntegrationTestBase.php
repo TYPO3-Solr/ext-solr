@@ -29,6 +29,7 @@ use ApacheSolrForTypo3\Solr\System\Util\SiteUtility;
 use ApacheSolrForTypo3\Solr\Task\EventQueueWorkerTask;
 use ApacheSolrForTypo3\Solr\Tests\Integration\Fixtures\IndexingServiceForTesting;
 use Doctrine\DBAL\Exception as DBALException;
+use GuzzleHttp\Exception\ClientException;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\NotFoundExceptionInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
@@ -162,14 +163,22 @@ abstract class IntegrationTestBase extends FunctionalTestCase
         // cleanup the solr server
         $resolvedCoreName = $this->resolveCoreName($coreName);
         $requestFactory = GeneralUtility::makeInstance(RequestFactory::class);
-        $response = $requestFactory->request(
-            $this->getSolrConnectionUriAuthority() . '/solr/' . $resolvedCoreName . '/update?commit=true',
-            'POST',
-            [
-                'headers' => ['Content-Type' => 'application/xml'],
-                'body' => '<delete><query>*:*</query></delete>',
-            ],
-        );
+        try {
+            $response = $requestFactory->request(
+                $this->getSolrConnectionUriAuthority() . '/solr/' . $resolvedCoreName . '/update?commit=true',
+                'POST',
+                [
+                    'headers' => ['Content-Type' => 'application/xml'],
+                    'body' => '<delete><query>*:*</query></delete>',
+                ],
+            );
+        } catch (ClientException $exception) {
+            // Solr answers requests to a core it does not know with 404 or 405
+            if (!in_array($exception->getResponse()->getStatusCode(), [404, 405], true)) {
+                throw $exception;
+            }
+            self::fail($this->getMissingSolrCoreMessage($resolvedCoreName));
+        }
         $result = $response->getBody()->getContents();
 
         if (!str_contains($result, '<int name="QTime">')) {
@@ -405,6 +414,23 @@ abstract class IntegrationTestBase extends FunctionalTestCase
      * Note: Paratest uses 1-based worker numbering (TEST_TOKEN=1-8 for 8 workers),
      * so we subtract 1 to match our 0-based core naming (core_en is base, core_en_1-7 are workers).
      */
+    /**
+     * The Solr container creates the worker cores for paratest on startup, as many as it has CPUs
+     * (or PARATEST_NUM_WORKERS). Paratest starts as many processes as the host has CPUs. When
+     * the host has more CPUs than the container, e.g. with Docker Desktop, cores are missing.
+     */
+    private function getMissingSolrCoreMessage(string $resolvedCoreName): string
+    {
+        $message = 'The Solr core "' . $resolvedCoreName . '" does not exist.';
+        if ($this->getParatestWorkerToken() === null) {
+            return $message;
+        }
+        return $message . ' Paratest started more processes than the Solr container created worker cores for.'
+            . ' Run "composer tests:integration -- --processes=<n>" with the number of workers the container'
+            . ' reported ("Worker core setup: <n> workers") or start the container with'
+            . ' "-e PARATEST_NUM_WORKERS=<n>" and the number of paratest processes.';
+    }
+
     protected function resolveCoreName(string $coreName): string
     {
         $token = $this->getParatestWorkerToken();
