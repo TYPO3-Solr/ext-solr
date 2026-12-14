@@ -209,6 +209,47 @@ final class QueryBuilderTest extends SetUpUnitTestCase
     }
 
     #[Test]
+    public function buildSearchParsesFiltersFromRequestWithEdismaxAndKeepsTheirValuesInParametersOfTheirOwn(): void
+    {
+        $query = $this->builder->buildSearchQuery('', 10, ['type' => 'type:pages', 'joined' => '{!join from=type to=type}title:x*']);
+
+        self::assertSame("{!edismax uf='* -_query_ -_val_' qf=content mm=0 q.op=OR qs=0 bf='' bq='' boost='' v=\$af0}", $query->getFilterQuery('type')?->getQuery());
+        self::assertSame('type:pages', $query->getParams()['af0']);
+        self::assertSame("{!edismax uf='* -_query_ -_val_' qf=content mm=0 q.op=OR qs=0 bf='' bq='' boost='' v=\$af1}", $query->getFilterQuery('joined')?->getQuery());
+        self::assertSame('{!join from=type to=type}title:x*', $query->getParams()['af1'], 'Local parameters in the value must stay in its parameter.');
+    }
+
+    #[Test]
+    public function buildSearchPassesAllDocumentsInFiltersFromRequestAsAGroupOfItsOwn(): void
+    {
+        $query = $this->builder->buildSearchQuery('', 10, ['notPages' => '(*:* -type:pages)', 'all' => '*:*']);
+
+        self::assertSame('(( *:* ) -type:pages)', $query->getParams()['af0']);
+        self::assertSame('( *:* )', $query->getParams()['af1']);
+    }
+
+    #[Test]
+    public function buildSearchKeepsConfiguredFilterWhenFilterFromRequestHasTheSameName(): void
+    {
+        $this->configurationMock->expects(self::any())->method('getSearchQueryFilterConfiguration')->willReturn(['noPage' => '-type:pages']);
+        $query = $this->builder->buildSearchQuery('', 10, ['noPage' => 'type:pages']);
+
+        self::assertSame('-type:pages', $query->getFilterQuery('noPage')?->getQuery());
+        self::assertArrayNotHasKey('af0', $query->getParams());
+    }
+
+    #[Test]
+    public function buildSearchPassesBlankFiltersFromRequestOnUnchanged(): void
+    {
+        $query = $this->builder->buildSearchQuery('', 10, ['empty' => '', 'blank' => " \t\f"]);
+
+        self::assertSame('', $query->getFilterQuery('empty')?->getQuery());
+        self::assertSame(trim(" \t\f"), $query->getFilterQuery('blank')?->getQuery(), 'Solarium trims every filter query itself.');
+        self::assertArrayNotHasKey('af0', $query->getParams());
+        self::assertArrayNotHasKey('af1', $query->getParams());
+    }
+
+    #[Test]
     public function buildSearchIsSettingNoAlternativeQueryByDefault(): void
     {
         $query = $this->builder->buildSearchQuery('initializeWithEmpty');
@@ -1589,5 +1630,26 @@ final class QueryBuilderTest extends SetUpUnitTestCase
         $suggestQuery = $this->builder->buildSuggestQuery('bar', [], 3232, []);
         $queryParameters = $this->getAllQueryParameters($suggestQuery);
         self::assertSame('*:*', $queryParameters['q.alt'], 'Alterntive query is not set to wildcard query by default');
+    }
+
+    #[Test]
+    public function buildSuggestParsesFiltersFromRequestWithEdismaxAndKeepsTheirValuesInParametersOfTheirOwn(): void
+    {
+        $this->configurationMock
+            ->expects(self::once())
+            ->method('getObjectByPathOrDefault')
+            ->willReturn([
+                'suggestField' => 'spell',
+                'numberOfSuggestions' => 10,
+            ]);
+        $this->builder = $this->getMockBuilder(QueryBuilder::class)
+            ->setConstructorArgs([$this->configurationMock, $this->loggerMock, $this->siteHashServiceMock])
+            ->onlyMethods(['useSiteHashFromTypoScript'])
+            ->getMock();
+
+        $suggestQuery = $this->builder->buildSuggestQuery('foo', ['type' => 'type:pages'], 3232, []);
+
+        self::assertSame("{!edismax uf='* -_query_ -_val_' qf=content mm=0 q.op=OR qs=0 bf='' bq='' boost='' v=\$af0}", $suggestQuery->getFilterQuery('type')?->getQuery());
+        self::assertSame('type:pages', $suggestQuery->getParams()['af0']);
     }
 }
