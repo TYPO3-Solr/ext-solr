@@ -244,7 +244,6 @@ class QueryBuilder extends AbstractQueryBuilder
             ->useFilter('siteHash:' . $site->getSiteHash(), 'siteHash')
             ->useReturnFields(ReturnFields::fromString('*'))
             ->useSortings(Sortings::fromString('type asc, title asc'))
-            ->useQueryType('standard')
             ->getQuery();
     }
 
@@ -264,7 +263,6 @@ class QueryBuilder extends AbstractQueryBuilder
             ->useFilter('siteHash:' . $site->getSiteHash(), 'siteHash')
             ->useReturnFields(ReturnFields::fromString('*'))
             ->useSortings(Sortings::fromString('type asc, title asc'))
-            ->useQueryType('standard')
             ->getQuery();
     }
 
