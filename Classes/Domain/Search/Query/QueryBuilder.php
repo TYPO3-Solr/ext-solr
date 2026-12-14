@@ -57,6 +57,12 @@ class QueryBuilder extends AbstractQueryBuilder
     ];
 
     /**
+     * `-_query_` and `-_val_` keep nested and function queries out. The rest stops edismax from taking over settings of
+     * the search that change the meaning of the filter (uf, qf, mm, q.op, qs) or, with NOW in a boost, its cache key.
+     */
+    protected const FILTER_FROM_REQUEST_PARSER = "{!edismax uf='* -_query_ -_val_' qf=content mm=0 q.op=OR qs=0 bf='' bq='' boost='' v=\$%s}";
+
+    /**
      * Additional filters, which will be added to the query, as well as to suggest queries.
      */
     protected array $additionalFilters = [];
@@ -129,8 +135,8 @@ class QueryBuilder extends AbstractQueryBuilder
 
         return $this
                 ->setRawQueryTerm($rawQuery)
+                ->useFiltersFromRequest($additionalFiltersFromRequest)
                 ->useResultsPerPage($resultsPerPage)
-                ->useFilterArray($this->removeReservedFiltersFromRequest($additionalFiltersFromRequest))
                 ->useFacetingFromTypoScript()
                 ->useVariantsFromTypoScript()
                 ->useGroupingFromTypoScript()
@@ -175,11 +181,37 @@ class QueryBuilder extends AbstractQueryBuilder
             ->useUserAccessGroups($frontendUserGroupIds)
             ->useOmitHeader();
 
-        if (!empty($additionalFilters)) {
-            $this->useFilterArray($this->removeReservedFiltersFromRequest($additionalFilters));
-        }
+        $this->useFiltersFromRequest($additionalFilters);
 
         return $this->queryToBuild;
+    }
+
+    protected function useFiltersFromRequest(array $additionalFilters): self
+    {
+        $filterNumber = 0;
+        foreach ($this->removeReservedFiltersFromRequest($additionalFilters) as $filterName => $filterValue) {
+            $this->useFilterFromRequest((string)$filterName, $filterValue, 'af' . $filterNumber++);
+        }
+        return $this;
+    }
+
+    /**
+     * edismax without `_query_` runs no nested queries, and a value in a parameter of its own cannot switch the parser.
+     * So the filter only narrows the documents the access and siteHash filters allow.
+     */
+    protected function useFilterFromRequest(string $filterName, string $filterValue, string $parameterName): void
+    {
+        if ($this->queryToBuild->getFilterQuery($filterName) !== null) {
+            return;
+        }
+        // Solr skips a filter that is blank after Java's trim(), edismax would fail on it.
+        if (trim($filterValue, "\x00..\x20") === '') {
+            $this->useFilter($filterValue, $filterName);
+            return;
+        }
+        // edismax reads `*:*` as all documents only as a word of its own, not in `(*:* -type:pages)` or `+*:*`.
+        $this->queryToBuild->addParam($parameterName, str_replace('*:*', '( *:* )', $filterValue));
+        $this->useFilter(sprintf(self::FILTER_FROM_REQUEST_PARSER, $parameterName), $filterName);
     }
 
     /**

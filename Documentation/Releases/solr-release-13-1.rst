@@ -27,6 +27,27 @@ Facets of other types are not affected.
 No migration is needed.
 
 
+Security: CVE-2026-150626 — Filters From the Request
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Fixes `CVE-2026-150626 <https://github.com/TYPO3-Solr/ext-solr/security/advisories/GHSA-jv8g-fvxv-ff4f>`__.
+Same patch is applied for TYPO3 14 LTS as EXT:solr 14.0.4.
+
+Filters from the request parameter :code:`tx_solr[additionalFilters]` narrow the result as before:
+field values such as :code:`type:pages`, wildcards, phrases, ranges, :code:`AND`, :code:`OR`, :code:`NOT`,
+negations with :code:`-`, grouping and :code:`*:*`.
+Filters from TypoScript and FlexForm are not affected.
+For filters from the request, these things change:
+
+*   Solr local parameters (:code:`{!…}`) and nested or function queries are no longer evaluated, they are read as search text.
+*   A filter with invalid query syntax no longer ends in an error response from Solr, it is read as search text.
+*   :code:`!` before a field no longer negates it, use :code:`-` or :code:`NOT` instead.
+*   Filters set through :php:`SearchRequest::setAdditionalFilters()` count as filters from the request.
+
+*Migration:* Filters that need more than that belong on the server, in TypoScript
+:code:`plugin.tx_solr.search.query.filter` or the filter section of the results plugin.
+
+
 Release 13.1.6
 ==============
 
