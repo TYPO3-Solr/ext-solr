@@ -134,13 +134,7 @@ abstract class AbstractStrategy
             if ($language > 0 && isset($solrConnections[$language])) {
                 $solrConnections = [$language => $solrConnections[$language]];
             }
-            $this->deleteRecordInAllSolrConnections(
-                $table,
-                $uid,
-                $solrConnections,
-                $site->getSiteHash(),
-                $site->getSolrConfiguration()->getEnableCommits(),
-            );
+            $this->deleteRecordInSite($table, $uid, $site, $solrConnections);
         }
     }
 
@@ -164,13 +158,7 @@ abstract class AbstractStrategy
             if (!isset($solrConnections[$language])) {
                 continue;
             }
-            $this->deleteRecordInAllSolrConnections(
-                $table,
-                $uid,
-                [$language => $solrConnections[$language]],
-                $site->getSiteHash(),
-                $site->getSolrConfiguration()->getEnableCommits(),
-            );
+            $this->deleteRecordInSite($table, $uid, $site, [$language => $solrConnections[$language]]);
         }
     }
 
@@ -213,17 +201,27 @@ abstract class AbstractStrategy
      */
     protected function deleteRecordInAllSites(string $table, int $uid): void
     {
-        $sites = $this->siteRepository->getAvailableSites();
-        foreach ($sites as $site) {
-            $solrConnections = $this->connectionManager->getConnectionsBySite($site);
-            $this->deleteRecordInAllSolrConnections(
-                $table,
-                $uid,
-                $solrConnections,
-                $site->getSiteHash(),
-                $site->getSolrConfiguration()->getEnableCommits(),
-            );
+        foreach ($this->siteRepository->getAvailableSites() as $site) {
+            $this->deleteRecordInSite($table, $uid, $site);
         }
+    }
+
+    /**
+     * Deletes the record's documents of a site in the given cores, or in all cores of the site.
+     *
+     * @param SolrConnection[]|null $solrConnections
+     *
+     * @throws InvalidConnectionException
+     */
+    protected function deleteRecordInSite(string $table, int $uid, Site $site, ?array $solrConnections = null): void
+    {
+        $this->deleteRecordInAllSolrConnections(
+            $table,
+            $uid,
+            $solrConnections ?? $this->connectionManager->getConnectionsBySite($site),
+            $site->getSiteHash(),
+            $site->getSolrConfiguration()->getEnableCommits(),
+        );
     }
 
     /**
