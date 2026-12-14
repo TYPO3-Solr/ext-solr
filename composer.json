@@ -143,7 +143,7 @@
   },
   "extra": {
     "branch-alias": {
-      "dev-release-13.1.x": "13.1.x-dev"
+      "dev-release-13.2.x": "13.2.x-dev"
     },
     "typo3/cms": {
       "extension-key": "solr",
