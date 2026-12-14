@@ -19,6 +19,14 @@ A full reindexing is recommended. Please refer to the Apache Solr documentation 
 The shipped configset :file:`ext_solr_13_1_0` and the Solr access filter plugin (solr-typo3-plugin 7.0.0)
 are adapted to Apache Solr 10 and do not work with Apache Solr 9 anymore.
 
+**Docker image:** A volume that was created with the Docker image of EXT:solr 13.1 (Apache Solr 9) does not start
+with the image of EXT:solr 13.2. It still contains the :file:`solr.xml` and the configset for Apache Solr 9, and
+Apache Solr 10 aborts on start. Start the new image with an empty volume and reindex all sites afterwards.
+A full reindexing is recommended for the switch to Apache Solr 10 anyway.
+
+**Text to vector:** The name of the model in the text-to-vector model store changed from ``llm`` to ``language-models``.
+If you configured a model with the name ``llm``, upload it again with the name ``language-models``.
+
 !!! Deprecated dynamic Solr fields dropped
 ------------------------------------------
 
@@ -70,3 +78,4 @@ All Changes
 -----------
 
 *   [TASK] Apache Solr 10 configset compatibility (port of `#4562 <https://github.com/TYPO3-Solr/ext-solr/pull/4562>`_) by @dkd-dobberkau
+*   [BUGFIX] Properly change outdated configuration name "llm" to "language-models" by @koehnlein (port of `#4836 <https://github.com/TYPO3-Solr/ext-solr/pull/4836>`_)
