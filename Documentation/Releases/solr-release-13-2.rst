@@ -16,11 +16,16 @@ EXT:solr 13.2 requires Apache Solr 10.0.0 and no longer supports older Apache So
 Along with the switch to Apache Solr 10, Apache Lucene 10 is used.
 A full reindexing is recommended. Please refer to the Apache Solr documentation to find out what major changes Apache Solr 10 brings.
 
-The shipped configset :file:`ext_solr_13_1_0` and the Solr access filter plugin (solr-typo3-plugin 7.0.0)
-are adapted to Apache Solr 10 and do not work with Apache Solr 9 anymore.
+The configset is renamed from :file:`ext_solr_13_1_0` to :file:`ext_solr_13_2_0`, and the schema and
+:file:`solrconfig.xml` carry the version ``tx_solr-13-2-0--20261214``. The configset and the Solr access filter plugin
+(solr-typo3-plugin 7.0.0) are adapted to Apache Solr 10 and do not work with Apache Solr 9 anymore.
+
+**Own Apache Solr server:** upgrade to Apache Solr 10.0.0, deploy the configset :file:`ext_solr_13_2_0` and the
+plugin, and point the cores to the new configset. The status reports "Schema Version" and "Solrconfig Version"
+warn as long as a core still uses an older configset.
 
 **Docker image:** A volume that was created with the Docker image of EXT:solr 13.1 (Apache Solr 9) does not start
-with the image of EXT:solr 13.2. It still contains the :file:`solr.xml` and the configset for Apache Solr 9, and
+with the image of EXT:solr 13.2. It still contains the :file:`solr.xml` and the configset :file:`ext_solr_13_1_0` for Apache Solr 9, and
 Apache Solr 10 aborts on start. Start the new image with an empty volume and reindex all sites afterwards.
 A full reindexing is recommended for the switch to Apache Solr 10 anyway.
 
