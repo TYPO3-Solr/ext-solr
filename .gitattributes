@@ -1,4 +1,5 @@
 /*.cache export-ignore
+/AGENTS.md export-ignore
 /.Build export-ignore
 /.github export-ignore
 /Build/ export-ignore
