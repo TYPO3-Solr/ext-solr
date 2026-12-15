@@ -14,6 +14,8 @@ ApacheSolrForTypo3\Solr\Tests\Integration\ContentObject\RelationTest::canResolve
 ApacheSolrForTypo3\Solr\Tests\Integration\Controller\Backend\Search\IndexAdministrationModuleControllerTest::testEmptyIndexAction	1
 ApacheSolrForTypo3\Solr\Tests\Integration\Controller\Backend\Search\IndexAdministrationModuleControllerTest::testReloadIndexConfigurationAction	1
 ApacheSolrForTypo3\Solr\Tests\Integration\Controller\Backend\Search\InfoModuleControllerTest::mapsTheDatesTheStatisticsFilterSends	1
+ApacheSolrForTypo3\Solr\Tests\Integration\Controller\SearchControllerTest::allowedValuesAreShownEvenWhenTheyAreBeyondTheFacetLimit	1
+ApacheSolrForTypo3\Solr\Tests\Integration\Controller\SearchControllerTest::allowedValuesOfAHierarchicalFacetAreShownEvenWhenTheyAreBeyondTheFacetLimit	1
 ApacheSolrForTypo3\Solr\Tests\Integration\Controller\SearchControllerTest::canAutoCorrectATypo	1
 ApacheSolrForTypo3\Solr\Tests\Integration\Controller\SearchControllerTest::canAutoCorrectATypoNextToAMultibyteTerm	1
 ApacheSolrForTypo3\Solr\Tests\Integration\Controller\SearchControllerTest::canDefineAManualSortOrder	1
@@ -612,6 +614,7 @@ ApacheSolrForTypo3\Solr\Tests\Unit\Domain\Search\Query\QueryBuilderTest::variant
 ApacheSolrForTypo3\Solr\Tests\Unit\Domain\Search\Query\SuggestQueryTest::testSuggestQueryDoesNotErrorOnEmptyKeywords	1
 ApacheSolrForTypo3\Solr\Tests\Unit\Domain\Search\Query\SuggestQueryTest::testSuggestQueryDoesNotUseFieldCollapsing	1
 ApacheSolrForTypo3\Solr\Tests\Unit\Domain\Search\Query\SuggestQueryTest::testSuggestQueryUsesFilterList	1
+ApacheSolrForTypo3\Solr\Tests\Unit\Domain\Search\ResultSet\Facets\DefaultFacetQueryBuilderTest::allowedValuesLiftTheFacetLimitOfTheField	1
 ApacheSolrForTypo3\Solr\Tests\Unit\Domain\Search\ResultSet\Facets\DefaultFacetQueryBuilderTest::testWhenKeepAllOptionsOnSelectionIsNotConfiguredNoExcludeTagIsAdded	1
 ApacheSolrForTypo3\Solr\Tests\Unit\Domain\Search\ResultSet\Facets\DefaultUrlDecoderTest::canDecode	1
 ApacheSolrForTypo3\Solr\Tests\Unit\Domain\Search\ResultSet\Facets\FacetCollectionTest::canAddAndRetrieveFacetByKey	1
@@ -642,6 +645,7 @@ ApacheSolrForTypo3\Solr\Tests\Unit\Domain\Search\ResultSet\Facets\OptionBased\Op
 ApacheSolrForTypo3\Solr\Tests\Unit\Domain\Search\ResultSet\Facets\OptionBased\Options\OptionCollectionTest::canGetLabelPrefixes	1
 ApacheSolrForTypo3\Solr\Tests\Unit\Domain\Search\ResultSet\Facets\OptionBased\Options\OptionCollectionTest::canGetManualSortedCopy	1
 ApacheSolrForTypo3\Solr\Tests\Unit\Domain\Search\ResultSet\Facets\OptionBased\Options\OptionsFacetParserTest::canListFloatValuesAsOptionsFromSolrResponse	1
+ApacheSolrForTypo3\Solr\Tests\Unit\Domain\Search\ResultSet\Facets\OptionBased\Options\OptionsFacetQueryBuilderTest::allowedValuesRestrictTheDomainAndLiftTheLimit	1
 ApacheSolrForTypo3\Solr\Tests\Unit\Domain\Search\ResultSet\Facets\OptionBased\Options\OptionsFacetQueryBuilderTest::canBuildLimitParameter	1
 ApacheSolrForTypo3\Solr\Tests\Unit\Domain\Search\ResultSet\Facets\OptionBased\Options\OptionsFacetQueryBuilderTest::canBuildLimitParameterFromGlobalSetting	1
 ApacheSolrForTypo3\Solr\Tests\Unit\Domain\Search\ResultSet\Facets\OptionBased\Options\OptionsFacetQueryBuilderTest::canBuildMetricsParameter	1

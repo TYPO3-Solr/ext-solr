@@ -1194,11 +1194,13 @@ faceting.facets.[facetName].allowedValues
 
 :Type: String
 :TS Path: plugin.tx_solr.search.faceting.facets.[facetName].allowedValues
-:Since: 13.0
+:Since: 14.0.2
 :Required: no
 
 Defines a comma separated list of options that should be the only ones included in the facet.
 All other options will be hidden.
+
+All allowed options are shown, :code:`facetLimit` does not apply to a facet with :code:`allowedValues`.
 
 Important: This setting only makes sense for option based facets (option, query, hierarchy)
 
