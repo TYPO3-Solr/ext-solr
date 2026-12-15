@@ -42,12 +42,16 @@ very quickly:
 
 ### Docker using ddev
 
-There is a ddev configuration with a preconfigured TYPO3 10 LTS and a
-local Solr server (version 8.5.1):
+The DDEV setup [solr-ddev-site](https://github.com/TYPO3-Solr/solr-ddev-site) provides TYPO3,
+Apache Solr and the EXT:solr add-ons for each supported release line. To start it, follow its README.
 
-https://github.com/TYPO3-Solr/solr-ddev-site
+It runs the test suites of the CI inside the DDEV web container, for example:
 
-To start the ddev follow its README.
+```bash
+ddev composer tests:solr:phpstan
+ddev composer tests:solr:unit
+ddev composer tests:solr:integration
+```
 
 ## Bug Reports & Feature Requests
 
@@ -83,7 +87,8 @@ prevents us from having the same issue again.
 
 When you create a pull request, the message should
 
-* Contain a meaningful title prefixed with the type of task ([BUGFIX] / [TASK] / [FEATURE])
+* Contain a meaningful title prefixed with the type of task ([BUGFIX] / [TASK] / [FEATURE] / [DOCS] / [SECURITY]),
+  and with [!!!] before it for breaking changes, e.g. [!!!][TASK]
 * Contain a description with
 ** What was changed
 ** A relation to the issue the PR fixes by adding "Fixes #<issuenumber>"

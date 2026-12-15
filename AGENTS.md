@@ -39,19 +39,11 @@ Do not open pull requests against branches that are no longer maintained.
 
 ## Checks
 
-Run the same checks as the CI before you open a pull request:
-
-```bash
-composer tests:lint-php
-composer t3:standards:fix -- --diff --dry-run
-composer tests:phpstan
-composer tests:known-tests
-composer tests:unit
-composer tests:integration
-```
+Run the checks of the CI before you open a pull request. The recommended environment is the
+DDEV setup [solr-ddev-site](https://github.com/TYPO3-Solr/solr-ddev-site), see
+[CONTRIBUTING.md](CONTRIBUTING.md#docker-using-ddev) and
+[Integration Tests](CONTRIBUTING.md#integration-tests) for the checks themselves.
 
 - The Composer `bin-dir` is `.Build/bin`, not `vendor/bin`.
-- The integration tests need a database and the Solr Docker image of this repository
-  (`docker build -f Docker/SolrServer/Dockerfile .`), see [CONTRIBUTING.md](CONTRIBUTING.md).
 - Add new tests to `Build/Test/known-tests.txt` with `composer tests:known-tests:update`.
   Keep only the lines of your own tests in the diff.
