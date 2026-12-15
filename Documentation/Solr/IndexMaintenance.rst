@@ -39,7 +39,7 @@ Searching the index from the command line
 Parameters:
 
 :q: what to search for. Format: fieldName:fieldValue
-:qt: defines the query type, for the command line we recommend "standard", the extension itself uses "dismax"
+:defType: the query parser. ``/select`` uses "edismax" like the extension, set "lucene" for the plain Lucene query syntax
 :fl: comma separated list of fields to return
 :rows: number of rows to return
 :start: offset from where to return results
@@ -47,7 +47,7 @@ Parameters:
 
 .. code-block:: bash
 
-    curl 'http://host:port/path-to-solr/select?q=hello&qt=standard&fl=title,content'
+    curl 'http://host:port/path-to-solr/select?q=title:hello&fl=title,content'
 
 Getting information / statistics about the index
 ================================================
