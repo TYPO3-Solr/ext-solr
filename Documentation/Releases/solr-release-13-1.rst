@@ -48,6 +48,13 @@ For filters from the request, these things change:
 :code:`plugin.tx_solr.search.query.filter` or the filter section of the results plugin.
 
 
+All Changes
+~~~~~~~~~~~
+
+*   [SECURITY] Fix CVE-2026-150625 — quote hierarchy facet filter values by @dkd-kaehm in `#4905 <https://github.com/TYPO3-Solr/ext-solr/pull/4905>`_
+*   [SECURITY] Fix CVE-2026-150626 — parse filters from the request with edismax by @dkd-kaehm in `#4907 <https://github.com/TYPO3-Solr/ext-solr/pull/4907>`_
+
+
 Release 13.1.6
 ==============
 
