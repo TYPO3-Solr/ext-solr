@@ -143,6 +143,57 @@ class SearchControllerTest extends IntegrationTestBase
         $this->assertCanChangeResultsPerPage();
     }
 
+    public static function pageArgumentsBeyondTheSolrLimitDataProvider(): array
+    {
+        return [
+            'exponent notation' => ['2E9'],
+            'beyond the largest PHP integer' => ['9223372036854775808'],
+        ];
+    }
+
+    #[Group('frontend')]
+    #[Test]
+    #[DataProvider('pageArgumentsBeyondTheSolrLimitDataProvider')]
+    public function pageBeyondTheSolrLimitShowsAnEmptyResultPage(string $page): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/indexing_data.csv');
+        $this->indexPages([1, 2]);
+
+        $resultPage = (string)$this->executeFrontendSubRequest(
+            $this->getPreparedRequest()
+                ->withQueryParameter('tx_solr[q]', '*')
+                ->withQueryParameter('tx_solr[page]', $page),
+        )->getBody();
+
+        self::assertStringContainsString('tx-solr-search-form', $resultPage, 'The search page was not rendered.');
+        self::assertStringNotContainsString('pages/2/0/0/0', $resultPage, 'A page beyond the last result page shows results.');
+    }
+
+    #[Group('frontend')]
+    #[Test]
+    #[DataProvider('pageArgumentsBeyondTheSolrLimitDataProvider')]
+    public function pageBeyondTheSolrLimitIsStoredWithinTheLimitInTheStatistics(string $page): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/indexing_data.csv');
+        $this->addTypoScriptToTemplateRecord(1, 'plugin.tx_solr.statistics = 1');
+        $this->indexPages([1, 2]);
+
+        $resultPage = (string)$this->executeFrontendSubRequest(
+            $this->getPreparedRequest()
+                ->withQueryParameter('tx_solr[q]', '*')
+                ->withQueryParameter('tx_solr[page]', $page),
+        )->getBody();
+
+        self::assertStringContainsString('tx-solr-search-form', $resultPage, 'The search page was not rendered.');
+        // the fixture brings its own statistics record, so only the newest one belongs to this search
+        $storedPage = $this->getConnectionPool()->getConnectionForTable('tx_solr_statistics')
+            ->select(['page'], 'tx_solr_statistics', [], [], ['uid' => 'DESC'], 1)
+            ->fetchOne();
+        self::assertNotFalse($storedPage, 'The search was not stored in the statistics.');
+        self::assertGreaterThan(1, (int)$storedPage, 'The stored page does not reflect the requested page.');
+        self::assertLessThanOrEqual(2147483647, (int)$storedPage, 'The stored page exceeds the integer range of the database column.');
+    }
+
     protected function assertCanOpenSecondPageOfPaginatedSearch(): void
     {
         $resultPage2 = (string)$this->executeFrontendSubRequest(
