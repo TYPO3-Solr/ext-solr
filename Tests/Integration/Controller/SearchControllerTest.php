@@ -143,6 +143,32 @@ class SearchControllerTest extends IntegrationTestBase
         $this->assertCanChangeResultsPerPage();
     }
 
+    public static function pageArgumentsBeyondTheSolrLimitDataProvider(): array
+    {
+        return [
+            'exponent notation' => ['2E9'],
+            'beyond the largest PHP integer' => ['9223372036854775808'],
+        ];
+    }
+
+    #[Group('frontend')]
+    #[Test]
+    #[DataProvider('pageArgumentsBeyondTheSolrLimitDataProvider')]
+    public function pageBeyondTheSolrLimitShowsAnEmptyResultPage(string $page): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/indexing_data.csv');
+        $this->indexPages([1, 2]);
+
+        $resultPage = (string)$this->executeFrontendSubRequest(
+            $this->getPreparedRequest()
+                ->withQueryParameter('tx_solr[q]', '*')
+                ->withQueryParameter('tx_solr[page]', $page),
+        )->getBody();
+
+        self::assertStringContainsString('tx-solr-search-form', $resultPage, 'The search page was not rendered.');
+        self::assertStringNotContainsString('pages/2/0/0/0', $resultPage, 'A page beyond the last result page shows results.');
+    }
+
     protected function assertCanOpenSecondPageOfPaginatedSearch(): void
     {
         $resultPage2 = (string)$this->executeFrontendSubRequest(

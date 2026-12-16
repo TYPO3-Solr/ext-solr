@@ -48,6 +48,11 @@ use UnexpectedValueException;
  */
 class SearchResultSetService
 {
+    /**
+     * Largest value Apache Solr accepts for "start" (a Java integer)
+     */
+    protected const SOLR_MAXIMUM_INTEGER = 2147483647;
+
     protected Search $search;
 
     protected ?SearchResultSet $lastResultSet = null;
@@ -223,9 +228,7 @@ class SearchResultSetService
      */
     protected function doASearch(Query $query, SearchRequest $searchRequest): ResponseAdapter
     {
-        // the offset multiplier is page - 1 but not less than zero
-        $offsetMultiplier = max(0, $searchRequest->getPage() - 1);
-        $offSet = $offsetMultiplier * $searchRequest->getResultsPerPage();
+        $offSet = $this->getOffsetOfPage((int)$searchRequest->getPage(), $searchRequest->getResultsPerPage());
 
         $response = $this->search->search($query, $offSet);
         if ($response === null) {
@@ -233,6 +236,24 @@ class SearchResultSetService
         }
 
         return $response;
+    }
+
+    /**
+     * Returns the offset of the first result on the given page.
+     *
+     * The page comes from the URL and can be any number. Solr reads "start" as a Java integer and fails with
+     * HTTP 400 beyond it, and in PHP the multiplication would turn into a float. A page beyond the last possible
+     * offset therefore gets the last possible offset, which shows an empty result page.
+     */
+    protected function getOffsetOfPage(int $page, int $resultsPerPage): int
+    {
+        $resultsPerPage = max(1, $resultsPerPage);
+        // "start" plus "rows" must stay within the Java integer range as well
+        $maximumOffsetMultiplier = intdiv(self::SOLR_MAXIMUM_INTEGER - $resultsPerPage, $resultsPerPage);
+        // the offset multiplier is page - 1 but not less than zero
+        $offsetMultiplier = min(max(0, $page - 1), $maximumOffsetMultiplier);
+
+        return $offsetMultiplier * $resultsPerPage;
     }
 
     /**
