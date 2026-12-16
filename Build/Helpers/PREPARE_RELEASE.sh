@@ -15,6 +15,20 @@ readonly INPUTS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)/GET_TER_BUILD_
 
 cd "$(git rev-parse --show-toplevel)"
 
+# GNU sed (Linux) and BSD sed (macOS) disagree on the argument of -i,
+# so files are edited through a temporary copy that works with both.
+sed_in_place() {
+  local expression="$1" file="$2" tmp
+  tmp="$(mktemp "${file}.XXXXXX")"
+  if ! sed "${expression}" "${file}" > "${tmp}"; then
+    rm -f "${tmp}"
+    return 1
+  fi
+  # Writing back through the existing file keeps its permissions.
+  cat "${tmp}" > "${file}"
+  rm -f "${tmp}"
+}
+
 readonly GUIDES='Documentation/guides.xml'
 readonly BUG_REPORT='.github/ISSUE_TEMPLATE/bug_report.md'
 version="${1:-${EXT_VERSION:-}}"
@@ -42,12 +56,12 @@ fi
 previous="$(sed -n 's/.*release="\([^"]*\)".*/\1/p' "${GUIDES}")"
 # Only the release attribute moves. The version attribute holds the minor
 # series and changes when a new one is branched off.
-sed -i "s/release=\"[^\"]*\"/release=\"${version}\"/" "${GUIDES}"
+sed_in_place "s/release=\"[^\"]*\"/release=\"${version}\"/" "${GUIDES}"
 echo "${GUIDES}: ${previous} -> ${version}"
 
 if [ -f "${BUG_REPORT}" ]; then
   previous="$(sed -n "s/.*${LABEL} Version: \[e\.g\. \([^]]*\)\].*/\1/p" "${BUG_REPORT}")"
-  sed -i "s/\(${LABEL} Version: \[e\.g\. \)[^]]*\]/\1${version}]/" "${BUG_REPORT}"
+  sed_in_place "s/\(${LABEL} Version: \[e\.g\. \)[^]]*\]/\1${version}]/" "${BUG_REPORT}"
   echo "${BUG_REPORT}: ${previous} -> ${version}"
 fi
 echo 'Commit this as "[Release] '"${version}"'", then tag it on the GitHub release page.'
