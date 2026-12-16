@@ -13,6 +13,20 @@ set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
 
+# GNU sed (Linux) and BSD sed (macOS) disagree on the argument of -i,
+# so files are edited through a temporary copy that works with both.
+sed_in_place() {
+  local expression="$1" file="$2" tmp
+  tmp="$(mktemp "${file}.XXXXXX")"
+  if ! sed "${expression}" "${file}" > "${tmp}"; then
+    rm -f "${tmp}"
+    return 1
+  fi
+  # Writing back through the existing file keeps its permissions.
+  cat "${tmp}" > "${file}"
+  rm -f "${tmp}"
+}
+
 readonly EMCONF='ext_emconf.php'
 readonly GUIDES='Documentation/guides.xml'
 version="${1:-${EXT_VERSION:-}}"
@@ -24,11 +38,11 @@ if [ -z "${version}" ]; then
 fi
 
 previous="$(sed -n "s/.*'version' => '\([^']*\)'.*/\1/p" "${EMCONF}")"
-sed -i "s/'version' => '[^']*'/'version' => '${version}'/" "${EMCONF}"
+sed_in_place "s/'version' => '[^']*'/'version' => '${version}'/" "${EMCONF}"
 echo "${EMCONF}: ${previous} -> ${version}"
 
 previous="$(sed -n 's/.*release="\([^"]*\)".*/\1/p' "${GUIDES}")"
-sed -i "s/release=\"[^\"]*\"/release=\"${version}\"/" "${GUIDES}"
+sed_in_place "s/release=\"[^\"]*\"/release=\"${version}\"/" "${GUIDES}"
 echo "${GUIDES}: ${previous} -> ${version}"
 
 echo 'Commit this as "[Release] '"${version}"'", then tag it on the GitHub release page.'
