@@ -133,15 +133,23 @@ class SearchResultSetService
 
         $event = new AfterSearchQueryHasBeenPreparedEvent($query, $searchRequest, $this->search, $this->typoScriptConfiguration);
         $event = $this->eventDispatcher->dispatch($event);
+        /* @var AfterSearchQueryHasBeenPreparedEvent $event */
         $query = $event->getQuery();
+
+        if ($searchRequest->getResultsPerPage() === 0) {
+            // grouping sets the rows to numberOfGroups and would bring the hidden results back
+            $query->removeComponent($query->getGrouping());
+            $query->setRows(0);
+        }
 
         $resultSet->setUsedQuery($query);
         // performing the actual search, sending the query to the Solr server
         $response = $this->doASearch($query, $searchRequest);
 
-        if ($searchRequest->getResultsPerPage() === 0) {
-            // when resultPerPage was forced to 0 we also set the numFound to 0 to hide results, e.g.
-            // when results for the initial search should not be shown.
+        // when resultPerPage was forced to 0 we also set the numFound to 0 to hide results, e.g.
+        // when results for the initial search should not be shown.
+        // @extensionScannerIgnoreLine
+        if ($searchRequest->getResultsPerPage() === 0 && isset($response->response)) {
             // @extensionScannerIgnoreLine
             $response->response->numFound = 0;
         }
