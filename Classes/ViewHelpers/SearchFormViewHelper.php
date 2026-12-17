@@ -144,7 +144,7 @@ final class SearchFormViewHelper extends AbstractTagBasedViewHelper
             $arguments = $request->getQueryParams()[$pluginNamespace] ?? [];
             ArrayUtility::mergeRecursiveWithOverrule($arguments, $request->getParsedBody()[$pluginNamespace] ?? []);
 
-            unset($arguments['q'], $arguments['id'], $arguments['L']);
+            unset($arguments['q'], $arguments['id'], $arguments['L'], $arguments['page']);
             $searchParameters = $this->translateSearchParametersToInputTagAttributes($arguments);
         }
         return $searchParameters;
