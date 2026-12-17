@@ -65,6 +65,20 @@ class QueueTest extends IntegrationTestBase
     }
 
     #[Test]
+    public function noSearchSubEntriesExcludesOnlyTheSubpages(): void
+    {
+        // "Include sub entries in Search" disabled excludes the subpages, not the page itself (#3868),
+        // see Documentation/Backend/PageProperties.rst
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/can_index_page_with_no_search_sub_entries.csv');
+
+        $site = $this->siteRepository->getFirstAvailableSite();
+        $this->indexQueue->getQueueInitializationService()->initializeBySiteAndIndexConfiguration($site, 'pages');
+
+        self::assertTrue($this->indexQueue->containsItem('pages', 2), 'The page with no_search_sub_entries itself is missing');
+        self::assertFalse($this->indexQueue->containsItem('pages', 3), 'The subpage must be excluded');
+    }
+
+    #[Test]
     public function preFilledQueueContainsRootPageAfterInitialize(): void
     {
         $this->importCSVDataSet(__DIR__ . '/Fixtures/indexqueue_one_item.csv');
