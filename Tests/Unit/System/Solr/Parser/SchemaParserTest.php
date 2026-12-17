@@ -48,4 +48,13 @@ class SchemaParserTest extends SetUpUnitTestCase
         $schema = $parser->parseJson('{}');
         self::assertInstanceOf(Schema::class, $schema, 'Can not get schema object from empty response');
     }
+
+    #[Test]
+    public function keepsDefaultManagedResourceIdWhenSchemaHasNoFieldTypes(): void
+    {
+        $parser = new SchemaParser();
+        $schema = $parser->parseJson('{"schema":{"name":"tx_solr"}}');
+        self::assertSame('core_en', $schema->getManagedResourceId(), 'Expected default managed resource id when schema has no field types.');
+        self::assertSame('tx_solr', $schema->getName());
+    }
 }
