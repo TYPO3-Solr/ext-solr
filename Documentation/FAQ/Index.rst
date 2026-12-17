@@ -603,6 +603,19 @@ Without the `PageTypeSuffix` route enhancer nothing needs to be configured; the 
 
 |
 
+Content of a non-cacheable content object (COA_INT, USER_INT) is not in the index. Why?
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+In version 13 the page indexer takes the page content in the `AfterCacheableContentIsGeneratedEvent`, that is before
+TYPO3 renders non-cacheable content objects such as `COA_INT` or `USER_INT`. Their output is therefore not part of the
+indexed content. If such content needs to be searchable, render it cacheable, or index it as a record with its own
+index queue configuration.
+
+Since version 14 the page is indexed from the finished frontend response, and the content of non-cacheable objects is
+indexed as well.
+
+|
+
 Which fields are indexed for a page?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
