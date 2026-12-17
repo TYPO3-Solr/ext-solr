@@ -32,13 +32,13 @@ class ParsingUtil
     public static function getMapArrayFromFlatArray(array $options): array
     {
         $keyValueMap = [];
-        $valueFromKeyNode = -1;
+        $valueFromKeyNode = null;
         foreach ($options as $key => $value) {
             $isKeyNode = (($key % 2) == 0);
             if ($isKeyNode) {
                 $valueFromKeyNode = $value;
             } else {
-                if ($valueFromKeyNode == -1) {
+                if ($valueFromKeyNode === null) {
                     throw new UnexpectedValueException(
                         'No optionValue before count value',
                         5795798675,
