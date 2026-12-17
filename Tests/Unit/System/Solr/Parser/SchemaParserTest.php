@@ -48,4 +48,13 @@ final class SchemaParserTest extends SetUpUnitTestCase
         self::assertSame('core_en', $schema->getManagedResourceId(), 'Expected default managed resource id when no schema property in response.');
         self::assertSame('', $schema->getName(), 'Expected default empty name when no schema property in response.');
     }
+
+    #[Test]
+    public function keepsDefaultManagedResourceIdWhenSchemaHasNoFieldTypes(): void
+    {
+        $parser = new SchemaParser();
+        $schema = $parser->parseJson('{"schema":{"name":"tx_solr"}}');
+        self::assertSame('core_en', $schema->getManagedResourceId(), 'Expected default managed resource id when schema has no field types.');
+        self::assertSame('tx_solr', $schema->getName());
+    }
 }

@@ -38,8 +38,10 @@ class SchemaParser
             return $schema;
         }
 
-        $language = $this->parseManagedResourceId($schemaResponse);
-        $schema->setManagedResourceId($language);
+        $managedResourceId = $this->parseManagedResourceId($schemaResponse);
+        if ($managedResourceId !== null) {
+            $schema->setManagedResourceId($managedResourceId);
+        }
 
         $name = $this->parseName($schemaResponse);
         $schema->setName($name);
