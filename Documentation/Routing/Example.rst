@@ -32,7 +32,7 @@ Example
           # Note: If you active the mask option, the concat feature turn on automatically
           #
           concat: true
-          # valueSeparator: ','
+          # multiValueSeparator: ','
 
           # You can tell Solr to mask query facets. This feature require the map below
           #
