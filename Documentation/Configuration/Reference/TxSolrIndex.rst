@@ -445,6 +445,34 @@ queue.pages.indexer.frontendDataHelper.path
 
 Specifies the path to use when indexing pages.
 
+queue.pages.indexer.frontendDataHelper.headers
+----------------------------------------------
+
+:Type: Array
+:TS Path: plugin.tx_solr.index.queue.pages.indexer.frontendDataHelper.headers
+:Since: 3.0
+
+Additional HTTP headers sent with every page indexing request, one complete header line per entry. Useful when a proxy
+or the web server in front of TYPO3 needs a header to let the indexing request through.
+
+Example:
+
+..  code-block:: typoscript
+
+    plugin.tx_solr.index.queue.pages.indexer.frontendDataHelper.headers {
+        10 = X-Indexing-Token: secret-value
+    }
+
+queue.pages.indexer.frontendDataHelper.requestTimeout
+-----------------------------------------------------
+
+:Type: Float
+:TS Path: plugin.tx_solr.index.queue.pages.indexer.frontendDataHelper.requestTimeout
+:Since: 3.0
+:Default: PHP setting `default_socket_timeout`
+
+Timeout in seconds for a page indexing request. Raise it for pages that take long to render.
+
 
 Indexing Helpers
 ----------------
