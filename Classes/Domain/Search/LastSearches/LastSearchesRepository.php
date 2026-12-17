@@ -15,11 +15,9 @@
 
 namespace ApacheSolrForTypo3\Solr\Domain\Search\LastSearches;
 
-use ApacheSolrForTypo3\Solr\Exception\InvalidArgumentException;
 use ApacheSolrForTypo3\Solr\System\Records\AbstractRepository;
 use Doctrine\DBAL\Exception as DBALException;
-
-use function json_encode;
+use TYPO3\CMS\Core\Database\Connection;
 
 class LastSearchesRepository extends AbstractRepository
 {
@@ -86,15 +84,7 @@ class LastSearchesRepository extends AbstractRepository
             return;
         }
 
-        $queryBuilder = $this->getQueryBuilder();
-        $queryBuilder
-            ->insert($this->table)
-            ->values([
-                'sequence_id' => $nextSequenceId,
-                'keywords' => $lastSearchesKeywords,
-                'tstamp' => time(),
-            ])
-            ->executeStatement();
+        $this->insert($nextSequenceId, $lastSearchesKeywords);
     }
 
     /**
@@ -123,8 +113,6 @@ class LastSearchesRepository extends AbstractRepository
 
     /**
      * Updates last searches row by using sequence_id from given $lastSearchesRow array
-     *
-     * @throws InvalidArgumentException
      */
     protected function update(array $lastSearchesRow): void
     {
@@ -139,8 +127,33 @@ class LastSearchesRepository extends AbstractRepository
             ->set('keywords', $lastSearchesRow['keywords'])
             ->executeStatement();
 
-        if ($affectedRows < 1) {
-            throw new InvalidArgumentException(vsprintf('By trying to update last searches row with values "%s" nothing was updated, make sure the given "sequence_id" exists in database.', [json_encode($lastSearchesRow)]), 1502717923);
+        // 0 affected rows is no error: the database reports 0 when the row already holds the same
+        // values, e.g. the same keywords twice within one second (#4499). Only a missing row is added.
+        if ($affectedRows < 1 && !$this->existsSequenceId((int)$lastSearchesRow['sequence_id'])) {
+            $this->insert((int)$lastSearchesRow['sequence_id'], (string)$lastSearchesRow['keywords']);
         }
+    }
+
+    protected function existsSequenceId(int $sequenceId): bool
+    {
+        $queryBuilder = $this->getQueryBuilder();
+        return (int)$queryBuilder
+            ->count('sequence_id')
+            ->from($this->table)
+            ->where($queryBuilder->expr()->eq('sequence_id', $queryBuilder->createNamedParameter($sequenceId, Connection::PARAM_INT)))
+            ->executeQuery()
+            ->fetchOne() > 0;
+    }
+
+    protected function insert(int $sequenceId, string $keywords): void
+    {
+        $this->getQueryBuilder()
+            ->insert($this->table)
+            ->values([
+                'sequence_id' => $sequenceId,
+                'keywords' => $keywords,
+                'tstamp' => time(),
+            ])
+            ->executeStatement();
     }
 }
