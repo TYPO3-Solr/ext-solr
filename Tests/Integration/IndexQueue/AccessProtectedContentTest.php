@@ -327,4 +327,87 @@ final class AccessProtectedContentTest extends IntegrationTestBase
             'expectedNumFoundLoggedInUser' => 1,
         ];
     }
+
+    /**
+     * Checks behaviour, not access strings: each user group set must find exactly the markers
+     * TYPO3 would show it, and the queue item must not fail on any variant.
+     *
+     * @param array<int|string, array{visible: list<string>, hidden: list<string>}> $markersByUserGroups keyed by the groups passed to {!typo3access}
+     */
+    #[DataProvider('everyAccessVariantOfProtectedPageIsIndexedDataProvider')]
+    #[Test]
+    public function everyAccessVariantOfProtectedPageIsIndexed(string $fixture, array $markersByUserGroups): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/' . $fixture . '.csv');
+        $connection = GeneralUtility::makeInstance(\TYPO3\CMS\Core\Database\ConnectionPool::class)
+            ->getConnectionForTable('tx_solr_indexqueue_item');
+        $connection->executeStatement("UPDATE tx_solr_indexqueue_item SET errors = ''");
+
+        $site = GeneralUtility::makeInstance(SiteRepository::class)->getFirstAvailableSite();
+        $indexed = GeneralUtility::makeInstance(IndexService::class, $site)->indexItems(10);
+        $this->waitToBeVisibleInSolr();
+
+        $queueErrors = (string)$connection->select(['errors'], 'tx_solr_indexqueue_item', ['uid' => 4711])->fetchOne();
+        $allDocuments = json_decode(
+            file_get_contents($this->getSolrCoreUrl() . '/select?q=*:*&fl=id,access,content&sort=access%20asc'),
+            true,
+        )['response']['docs'] ?? [];
+        $diagnostics = 'indexItems(): ' . var_export($indexed, true)
+            . "\nqueue errors: " . $queueErrors
+            . "\ndocuments: " . json_encode($allDocuments, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+
+        $problems = [];
+        if ($queueErrors !== '') {
+            $problems[] = 'queue item failed';
+        }
+        foreach ($markersByUserGroups as $userGroups => $markers) {
+            $found = json_decode(
+                file_get_contents($this->getSolrCoreUrl() . '/select?q=*:*&fl=content&fq={!typo3access}' . $userGroups),
+                true,
+            )['response']['docs'] ?? [];
+            $foundContent = implode(' | ', array_map(static fn(array $doc): string => (string)($doc['content'] ?? ''), $found));
+            foreach ($markers['visible'] as $marker) {
+                if (!str_contains($foundContent, $marker)) {
+                    $problems[] = sprintf('groups %s: "%s" not found', $userGroups, $marker);
+                }
+            }
+            foreach ($markers['hidden'] as $marker) {
+                if (str_contains($foundContent, $marker)) {
+                    $problems[] = sprintf('groups %s: "%s" found, must be hidden', $userGroups, $marker);
+                }
+            }
+        }
+
+        self::assertSame([], $problems, $diagnostics);
+    }
+
+    public static function everyAccessVariantOfProtectedPageIsIndexedDataProvider(): Traversable
+    {
+        // Matrix B6: the content group 1 equals the page group, group 3 is no page group.
+        $public = 'public content of protected page';
+        $groupOne = 'group one content';
+        $groupThree = 'group three content';
+        yield 'B6: page "1", content for group 1 and group 3' => [
+            'fixture' => 'can_index_protected_page_with_page_group_and_other_group_content',
+            'markersByUserGroups' => [
+                '0' => ['visible' => [], 'hidden' => [$public, $groupOne, $groupThree]],
+                '0,3' => ['visible' => [], 'hidden' => [$public, $groupOne, $groupThree]],
+                '0,1' => ['visible' => [$public, $groupOne], 'hidden' => [$groupThree]],
+                '0,1,3' => ['visible' => [$public, $groupOne, $groupThree], 'hidden' => []],
+            ],
+        ];
+
+        // Matrix C4: the parent requires group 1 via extendToSubpages, the sub page itself group 2.
+        $publicSub = 'public content of sub page';
+        $groupOneSub = 'group one content of sub page';
+        yield 'C4: parent "1" + extendToSubpages, sub page "2", content for group 1' => [
+            'fixture' => 'can_index_protected_sub_page_of_extend_to_subpage_page_with_parent_group_content',
+            'markersByUserGroups' => [
+                '0' => ['visible' => [], 'hidden' => [$publicSub, $groupOneSub]],
+                '0,1' => ['visible' => [], 'hidden' => [$publicSub, $groupOneSub]],
+                '0,2' => ['visible' => [], 'hidden' => [$publicSub, $groupOneSub]],
+                '0,1,2' => ['visible' => [$publicSub, $groupOneSub], 'hidden' => []],
+            ],
+        ];
+    }
 }
