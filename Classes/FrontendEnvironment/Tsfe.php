@@ -362,10 +362,12 @@ class Tsfe implements SingletonInterface
             );
         }
 
-        // Check for recursion that can happen if the root page is a sysfolder with a typoscript template
-        if ($pidWithActiveTemplate === $pidToUse && $site->getRootPageId() === $rootPageId) {
+        // Check for recursion: the closest page with an active template is the requested page itself,
+        // but that page can not be used, e.g. the root page is a sysfolder or hidden and carries the typoscript template.
+        // This must be detected whether a root page id is passed or not, see https://github.com/TYPO3-Solr/ext-solr/issues/4837
+        if ($pidWithActiveTemplate === $pidToUse) {
             throw new Exception\Exception(
-                "Infinite recursion detected while looking for the closest page with active template to page \"$pidToUse\" . Please note that the page with active template (usually the root page of the current tree) MUST NOT be a sysfolder.",
+                "Infinite recursion detected while looking for the closest page with active template to page \"$pidToUse\". Please note that the page with active template (usually the root page of the current tree) MUST NOT be a sysfolder and MUST be available (not hidden, not restricted by time or access).",
                 1637339476,
             );
         }

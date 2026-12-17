@@ -2,6 +2,7 @@
 
 namespace ApacheSolrForTypo3\Solr\Tests\Integration\FrontendEnvironment;
 
+use ApacheSolrForTypo3\Solr\FrontendEnvironment\Exception\Exception;
 use ApacheSolrForTypo3\Solr\FrontendEnvironment\Tsfe;
 use ApacheSolrForTypo3\Solr\Tests\Integration\IntegrationTestBase;
 use PHPUnit\Framework\Attributes\Test;
@@ -39,5 +40,23 @@ class TsfeTest extends IntegrationTestBase
             'The TSFE can not be initialized for page with fe_group="-2". ' .
                 'This will lead to failures on editing the [sub]pages in BE for pages with fe_group="-2".',
         );
+    }
+
+    /**
+     * A hidden site root page that carries the sys_template is the closest page with an active template
+     * for itself. Without a root page id, this must end in an exception, not in an endless recursion.
+     *
+     * @see https://github.com/TYPO3-Solr/ext-solr/issues/4837
+     */
+    #[Test]
+    public function initializingTsfeForHiddenRootPageWithoutRootPageIdThrowsException(): void
+    {
+        $this->writeDefaultSolrTestSiteConfiguration();
+        $this->getConnectionPool()->getConnectionForTable('pages')->update('pages', ['hidden' => 1], ['uid' => 1]);
+
+        $this->expectException(Exception::class);
+        $this->expectExceptionCode(1637339476);
+
+        GeneralUtility::makeInstance(Tsfe::class)->getTsfeByPageIdAndLanguageId(1);
     }
 }
