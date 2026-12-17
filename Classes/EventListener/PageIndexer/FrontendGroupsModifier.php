@@ -97,10 +97,16 @@ final readonly class FrontendGroupsModifier
             static fn(int $group): bool => $group > 0,
         ));
         if ($contentRestrictedGroups !== []) {
+            // Groups every finder of the document holds must stay: the page itself requires them,
+            // and their content leaks nothing.
+            $trimmedGroups = array_diff(
+                $contentRestrictedGroups,
+                $this->getAccessRootline($instructions)->getGroupsRequiredByPageElements(),
+            );
             $currentUserGroup = $instructions->getUserGroup();
             $groups = array_values(array_filter(
                 $groups,
-                static fn(int $group): bool => !in_array($group, $contentRestrictedGroups, true),
+                static fn(int $group): bool => !in_array($group, $trimmedGroups, true),
             ));
             if ($currentUserGroup > 0 && !in_array($currentUserGroup, $groups, true)) {
                 $groups[] = $currentUserGroup;
