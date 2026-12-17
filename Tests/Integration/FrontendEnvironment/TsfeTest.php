@@ -2,6 +2,7 @@
 
 namespace ApacheSolrForTypo3\Solr\Tests\Integration\FrontendEnvironment;
 
+use ApacheSolrForTypo3\Solr\FrontendEnvironment\Exception\Exception;
 use ApacheSolrForTypo3\Solr\FrontendEnvironment\Tsfe;
 use ApacheSolrForTypo3\Solr\Tests\Integration\IntegrationTestBase;
 use PHPUnit\Framework\Attributes\Test;
@@ -50,5 +51,23 @@ class TsfeTest extends IntegrationTestBase
 
         $this->expectException(SiteNotFoundException::class);
         GeneralUtility::makeInstance(Tsfe::class)->getTsfeByPageIdAndLanguageId(4711);
+    }
+
+    /**
+     * A hidden site root page that carries the sys_template is the closest page with an active template
+     * for itself. Without a root page id, this must end in an exception, not in an endless recursion.
+     *
+     * @see https://github.com/TYPO3-Solr/ext-solr/issues/4837
+     */
+    #[Test]
+    public function initializingTsfeForHiddenRootPageWithoutRootPageIdThrowsException(): void
+    {
+        $this->writeDefaultSolrTestSiteConfiguration();
+        $this->getConnectionPool()->getConnectionForTable('pages')->update('pages', ['hidden' => 1], ['uid' => 1]);
+
+        $this->expectException(Exception::class);
+        $this->expectExceptionCode(1637339476);
+
+        GeneralUtility::makeInstance(Tsfe::class)->getTsfeByPageIdAndLanguageId(1);
     }
 }
