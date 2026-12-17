@@ -165,6 +165,11 @@ class SearchControllerTest extends IntegrationTestBase
 
         self::assertStringContainsString('Displaying results 1 to 8 of 8', $resultPage, '');
         $this->assertContainerByIdContains('<option selected="selected" value="10">10</option>', $resultPage, 'results-per-page');
+
+        // No inline event handler, so the switch works with a Content Security Policy (#4368)
+        $this->assertContainerByIdContains('data-solr-results-per-page', $resultPage, 'results-per-page');
+        self::assertStringNotContainsString('onchange=', $this->getIdContent($resultPage, 'results-per-page'));
+        self::assertStringContainsString('JavaScript/results_per_page.js', $resultPage, 'Script for the results per page switch is not included.');
     }
 
     #[Group('frontend')]
