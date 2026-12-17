@@ -10,13 +10,13 @@
     <unit id="short_description">
       <segment state="final">
         <source>Get information from your search usage and data</source>
-        <target>Get information from your search usage and data</target>
+        <target>Informationen zu Ihrer Suchnutzung und Daten</target>
       </segment>
     </unit>
     <unit id="description">
       <segment state="final">
         <source>This module allows you to get information (statistics, used fields, connection details) from the core.</source>
-        <target>This module allows you to get information (statistics, used fields, connection details) from the core.</target>
+        <target>Dieses Modul ermöglicht es dir, Informationen (Statistiken, verwendete Felder, Verbindungsdetails) aus dem Kern zu erhalten.</target>
       </segment>
     </unit>
   </file>
