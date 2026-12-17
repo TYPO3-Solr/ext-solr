@@ -326,4 +326,25 @@ final class SearchRequestTest extends SetUpUnitTestCase
 
         self::assertSame($request->getContextTypoScriptConfiguration(), $typoScriptConfiguration, 'Can get initial passed TypoScriptConfiguration');
     }
+
+    #[Test]
+    public function aQueryPassedAsArrayIsTreatedAsEmptyQuery(): void
+    {
+        // e.g. ?tx_solr[q][]=foo (#3062)
+        $searchRequest = new SearchRequest(['tx_solr' => ['q' => ['foo']]]);
+
+        self::assertSame('', $searchRequest->getRawUserQuery());
+        self::assertTrue($searchRequest->getRawUserQueryIsEmptyString());
+        self::assertFalse($searchRequest->getRawUserQueryIsNull());
+    }
+
+    #[Test]
+    public function aFilterPassedAsNestedArrayIsIgnored(): void
+    {
+        // e.g. ?tx_solr[filter][0][]=type:pages next to a valid filter (#3062)
+        $searchRequest = new SearchRequest(['tx_solr' => ['filter' => [['type:pages'], 'color:red']]]);
+
+        self::assertSame(['color'], $searchRequest->getActiveFacetNames());
+        self::assertSame(1, $searchRequest->getActiveFacetCount());
+    }
 }

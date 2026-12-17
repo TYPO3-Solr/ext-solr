@@ -178,6 +178,8 @@ class UrlFacetContainer implements Countable
         if (!is_array($pathValue)) {
             $pathValue = [];
         }
+        // Filters come from the URL; nested arrays (e.g. filter[0][]=type:pages) are no valid filter (#3062)
+        $pathValue = array_filter($pathValue, 'is_scalar');
 
         // Sort url parameter
         if ($this->sort && !empty($pathValue)) {

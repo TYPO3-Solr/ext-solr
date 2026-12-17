@@ -481,7 +481,8 @@ class SearchRequest
     {
         $path = $this->prefixWithNamespace('q');
         $query = $this->argumentsAccessor->get($path);
-        return (string)($query ?? '');
+        // The query comes from the URL and can be an array (e.g. q[]=foo); that is no valid query (#3062)
+        return is_scalar($query) ? (string)$query : '';
     }
 
     /**
@@ -499,7 +500,7 @@ class SearchRequest
             return false;
         }
 
-        if (trim($query) === '') {
+        if (!is_scalar($query) || trim((string)$query) === '') {
             return true;
         }
 
