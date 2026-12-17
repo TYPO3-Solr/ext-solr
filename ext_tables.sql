@@ -37,7 +37,8 @@ CREATE TABLE tx_solr_statistics (
 
 	PRIMARY KEY (uid),
 	KEY rootpid_keywords (root_pid,keywords),
-	KEY rootpid_tstamp (root_pid,tstamp)
+	KEY rootpid_tstamp (root_pid,tstamp),
+	KEY frequent_searches (root_pid,language,num_found,keywords)
 ) ENGINE=InnoDB;
 
 
