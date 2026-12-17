@@ -34,7 +34,6 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use ReflectionMethod;
 use RuntimeException;
-use Solarium\Component\Grouping;
 use TYPO3\CMS\Core\EventDispatcher\NoopEventDispatcher;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
@@ -121,70 +120,7 @@ class SearchResultSetServiceTest extends SetUpUnitTestCase
         //  &q=*
         //  &start=0
         //  &rows=5
-        $fakeResponse = $this->getFakeApacheSolrResponse('fake_solr_response_group_on_type_field.json');
-
-        $searchMock = $this->createMock(Search::class);
-
-        $configurationArray = [
-            'plugin.' => [
-                'tx_solr.' => [
-                    'search.' => [
-                        'grouping' => 1,
-                        'grouping.' => [
-                            'numberOfResultsPerGroup' => 5,
-                            'numberOfGroups' => 2,
-                            'groups.' => [
-                                'typeGroup.' => [
-                                    'field' => 'type',
-                                ],
-                            ],
-                        ],
-                    ],
-                ],
-            ],
-        ];
-
-        $typoScriptConfiguration = new TypoScriptConfiguration($configurationArray);
-
-        /** @var ResultParserRegistry $parserRegistry */
-        $parserRegistry = GeneralUtility::makeInstance(ResultParserRegistry::class, $typoScriptConfiguration);
-        $parserRegistry->registerParser(GroupedResultParser::class, 300);
-
-        $queryMock = $this->createMock(Query::class);
-        $queryMock->expects(self::once())->method('getComponent')->willReturn($this->createMock(Grouping::class));
-        $queryBuilderMock = $this->createMock(QueryBuilder::class);
-        $queryBuilderMock->expects(self::once())->method('buildSearchQuery')->willReturn($queryMock);
-
-        /** @var SearchResultSetService|MockObject $searchResultSetService */
-        $searchResultSetService = $this->getMockBuilder(SearchResultSetService::class)
-            ->onlyMethods(['doASearch'])
-            ->setConstructorArgs([
-                $typoScriptConfiguration,
-                $searchMock,
-                $this->createMock(SolrLogManager::class),
-                $this->createMock(SearchResultBuilder::class),
-                $queryBuilderMock,
-                $this->eventDispatcher,
-            ])->getMock();
-
-        $searchResultSet =  new SearchResultSet();
-        $searchResultSetService->expects(self::once())
-            ->method('doASearch')
-            ->willReturn($fakeResponse);
-
-        $fakeRequest = $this->createMock(SearchRequest::class);
-        $fakeRequest->expects(self::any())
-            ->method('getResultsPerPage')
-            ->willReturn(10);
-        $fakeRequest->expects(self::any())
-            ->method('getContextTypoScriptConfiguration')
-            ->willReturn($typoScriptConfiguration);
-        $fakeRequest->expects(self::any())
-            ->method('getAdditionalFilters')
-            ->willReturn([]);
-        $searchResultSet->setUsedSearchRequest($fakeRequest);
-
-        $searchResultSet = $searchResultSetService->search($fakeRequest);
+        $searchResultSet = $this->searchWithGroupingOnTypeField(10);
 
         self::assertSame(
             1,
@@ -233,6 +169,33 @@ class SearchResultSetServiceTest extends SetUpUnitTestCase
             $searchResultSet->getSearchResults()->getCount(),
             'There should be a 7 search results when they are fetched without groups',
         );
+    }
+
+    /**
+     * With grouping, Solr returns the node "grouped" and no node "response".
+     * A search with 0 results per page (e.g. initializeWithEmptyQuery) must not fail then.
+     *
+     * @see https://github.com/TYPO3-Solr/ext-solr/issues/2264
+     */
+    #[Test]
+    public function searchWithGroupingAndZeroResultsPerPageDoesNotFail(): void
+    {
+        $searchResultSet = $this->searchWithGroupingOnTypeField(0);
+
+        self::assertTrue($searchResultSet->getHasSearched(), 'The search should have been executed');
+        self::assertNull(
+            $searchResultSet->getResponse()->response,
+            'A grouped response has no node "response", so there is nothing to hide',
+        );
+    }
+
+    #[Test]
+    public function searchWithGroupingAndZeroResultsPerPageQueriesNoDocuments(): void
+    {
+        $usedQuery = $this->searchWithGroupingOnTypeField(0)->getUsedQuery();
+
+        self::assertNull($usedQuery?->getComponent('grouping'), 'Hidden results need no grouping');
+        self::assertSame(0, $usedQuery?->getRows(), 'Hidden results need no rows');
     }
 
     #[Test]
@@ -419,6 +382,74 @@ class SearchResultSetServiceTest extends SetUpUnitTestCase
         $this->configurationMock->expects(self::any())->method('getSearchShowResultsOfInitialEmptyQuery')->willReturn(false);
         $this->configurationMock->expects(self::any())->method('getSearchInitializeWithQuery')->willReturn('');
         $this->configurationMock->expects(self::any())->method('getSearchShowResultsOfInitialQuery')->willReturn(false);
+    }
+
+    private function searchWithGroupingOnTypeField(int $resultsPerPage): SearchResultSet
+    {
+        $fakeResponse = $this->getFakeApacheSolrResponse('fake_solr_response_group_on_type_field.json');
+
+        $searchMock = $this->createMock(Search::class);
+
+        $configurationArray = [
+            'plugin.' => [
+                'tx_solr.' => [
+                    'search.' => [
+                        'grouping' => 1,
+                        'grouping.' => [
+                            'numberOfResultsPerGroup' => 5,
+                            'numberOfGroups' => 2,
+                            'groups.' => [
+                                'typeGroup.' => [
+                                    'field' => 'type',
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ];
+
+        $typoScriptConfiguration = new TypoScriptConfiguration($configurationArray);
+
+        /** @var ResultParserRegistry $parserRegistry */
+        $parserRegistry = GeneralUtility::makeInstance(ResultParserRegistry::class, $typoScriptConfiguration);
+        $parserRegistry->registerParser(GroupedResultParser::class, 300);
+
+        // as built with grouping: the rows come from numberOfGroups
+        $query = new Query();
+        $query->getGrouping()->addField('type');
+        $query->setRows(2);
+        $queryBuilderMock = $this->createMock(QueryBuilder::class);
+        $queryBuilderMock->expects(self::once())->method('buildSearchQuery')->willReturn($query);
+
+        /** @var SearchResultSetService|MockObject $searchResultSetService */
+        $searchResultSetService = $this->getMockBuilder(SearchResultSetService::class)
+            ->onlyMethods(['doASearch'])
+            ->setConstructorArgs([
+                $typoScriptConfiguration,
+                $searchMock,
+                $this->createMock(SolrLogManager::class),
+                $this->createMock(SearchResultBuilder::class),
+                $queryBuilderMock,
+                $this->eventDispatcher,
+            ])->getMock();
+
+        $searchResultSetService->expects(self::once())
+            ->method('doASearch')
+            ->willReturn($fakeResponse);
+
+        $fakeRequest = $this->createMock(SearchRequest::class);
+        $fakeRequest->expects(self::any())
+            ->method('getResultsPerPage')
+            ->willReturn($resultsPerPage);
+        $fakeRequest->expects(self::any())
+            ->method('getContextTypoScriptConfiguration')
+            ->willReturn($typoScriptConfiguration);
+        $fakeRequest->expects(self::any())
+            ->method('getAdditionalFilters')
+            ->willReturn([]);
+
+        return $searchResultSetService->search($fakeRequest);
     }
 
     protected function getFakeApacheSolrResponse(string $fixtureFile): ResponseAdapter

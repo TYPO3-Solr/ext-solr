@@ -474,6 +474,38 @@ class SearchControllerTest extends IntegrationTestBase
 
     #[Group('frontend')]
     #[Test]
+    public function canDoAnInitialEmptySearchWithGroupingWithoutResults(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/indexing_data.csv');
+        $this->addTypoScriptToTemplateRecord(
+            1,
+            /* @lang TYPO3_TypoScript */
+            '
+            plugin.tx_solr.search {
+                initializeWithEmptyQuery = 1
+                showResultsOfInitialEmptyQuery = 0
+                faceting = 1
+                faceting.facets.type {
+                    label = Content Type
+                    field = type
+                }
+                grouping = 1
+                grouping.groups.typeGroup.field = type
+            }
+            ',
+        );
+
+        $this->indexPages([1, 2, 3, 4, 5, 6, 7, 8]);
+
+        $resultPage1 = (string)$this->executeFrontendSubRequest($this->getPreparedRequest())->getBody();
+
+        self::assertStringContainsString('fluidfacet', $resultPage1, 'Could not find fluidfacet class that indicates the facet was rendered with fluid');
+        self::assertStringNotContainsString('results-entry', $resultPage1, 'No results should be visible since showResultsOfInitialEmptyQuery was set to false');
+        self::assertStringNotContainsString('typeGroup', $resultPage1, 'No group should be visible since showResultsOfInitialEmptyQuery was set to false');
+    }
+
+    #[Group('frontend')]
+    #[Test]
     public function canDoAnInitialEmptySearchWithResults(): void
     {
         $this->importCSVDataSet(__DIR__ . '/Fixtures/indexing_data.csv');
