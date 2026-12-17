@@ -279,10 +279,14 @@ abstract class AbstractIndexer
      */
     protected function getRequest(int $pageId, int $languageId): ?ServerRequest
     {
+        $currentRequest = $GLOBALS['TYPO3_REQUEST'] ?? null;
+        // The current request is only guaranteed to be a ServerRequestInterface, e.g. it can be an Extbase request.
+        // Only a ServerRequest can be returned here, any other request is simulated,
+        // see https://github.com/TYPO3-Solr/ext-solr/issues/4596
         /** @noinspection PhpInternalEntityUsedInspection */
-        if (($GLOBALS['TYPO3_REQUEST'] ?? null)?->getAttribute('applicationType')
-            === SystemEnvironmentBuilder::REQUESTTYPE_FE) {
-            $request = $GLOBALS['TYPO3_REQUEST'];
+        if ($currentRequest instanceof ServerRequest
+            && $currentRequest->getAttribute('applicationType') === SystemEnvironmentBuilder::REQUESTTYPE_FE) {
+            $request = $currentRequest;
         } else {
             $request = GeneralUtility::makeInstance(Tsfe::class)->getServerRequestForTsfeByPageIdAndLanguageId(
                 $pageId,
