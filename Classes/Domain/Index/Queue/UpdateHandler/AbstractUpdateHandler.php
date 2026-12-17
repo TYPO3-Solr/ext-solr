@@ -152,7 +152,7 @@ abstract class AbstractUpdateHandler
     {
         // here we retrieve only the subpages of this page because the permission clause is not evaluated
         // on the root node.
-        $permissionClause = ' 1 ' . $this->getPagesRepository()->getBackendEnableFields();
+        $permissionClause = ' 1=1 ' . $this->getPagesRepository()->getBackendEnableFields();
         $treePageIdList = $this->getPagesRepository()->getTreeList($pageId, 20, 0, $permissionClause);
         $treePageIds = array_map('intval', explode(',', $treePageIdList));
 
