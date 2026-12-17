@@ -105,6 +105,18 @@ class SolrAdminServiceTest extends SetUpUnitTestCase
         self::assertSame($expectedSchemaVersion, $this->adminService->getSolrconfigName(), 'SolrAdminService could not parse the solrconfig version as expected');
     }
 
+    #[Test]
+    public function getSchemaReturnsDefaultSchemaWhenSolrSendsNoResponseBody(): void
+    {
+        // Solr unreachable: the response has no body (#3402).
+        $this->adminService->expects(self::once())->method('_sendRawGet')->willReturn(new ResponseAdapter(null, 0));
+
+        $schema = $this->adminService->getSchema();
+
+        self::assertSame('core_en', $schema->getManagedResourceId());
+        self::assertSame('', $schema->getName());
+    }
+
     protected function assertGetRequestIsTriggered(string $url, mixed $fakeResponse): void
     {
         $this->adminService->expects(self::once())->method('_sendRawGet')->with($url)->willReturn($fakeResponse);

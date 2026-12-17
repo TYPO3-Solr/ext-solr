@@ -261,7 +261,10 @@ class QueueItemRepository extends AbstractRepository
     {
         $localizedChangedTime = 0;
 
-        if (isset($GLOBALS['TCA'][$itemType]['ctrl']['transOrigPointerField'])) {
+        // Without ctrl.tstamp there is no changed time to compare (#3793)
+        if (isset($GLOBALS['TCA'][$itemType]['ctrl']['transOrigPointerField'])
+            && !empty($GLOBALS['TCA'][$itemType]['ctrl']['tstamp'])
+        ) {
             // table is localizable
             $translationOriginalPointerField = $GLOBALS['TCA'][$itemType]['ctrl']['transOrigPointerField'];
             $timeStampField = $GLOBALS['TCA'][$itemType]['ctrl']['tstamp'];

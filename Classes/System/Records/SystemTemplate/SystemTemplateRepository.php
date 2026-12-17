@@ -42,15 +42,24 @@ class SystemTemplateRepository extends AbstractRepository
 
         $queryBuilder = $this->getQueryBuilder();
 
-        $result = $queryBuilder
-            ->select('uid', 'pid')
+        $pageIdsWithTemplate = $queryBuilder
+            ->select('pid')
             ->from($this->table)
             ->where(
                 $queryBuilder->expr()->in('pid', $rootLinePageIds),
             )
             ->executeQuery()
-            ->fetchAssociative();
+            ->fetchFirstColumn();
+        $pageIdsWithTemplate = array_map('intval', $pageIdsWithTemplate);
 
-        return $result['pid'] ?? null;
+        // The database returns the rows in no particular order; the rootline starts with the
+        // current page, so its first page with a template is the closest one (#4012).
+        foreach ($rootLinePageIds as $pageId) {
+            if ($pageId !== 0 && in_array($pageId, $pageIdsWithTemplate, true)) {
+                return $pageId;
+            }
+        }
+
+        return in_array(0, $pageIdsWithTemplate, true) ? 0 : null;
     }
 }

@@ -228,8 +228,13 @@ class SolrAdminService extends AbstractSolrService
             return $this->schema;
         }
         $response = $this->_sendRawGet($this->_constructUrl(self::SCHEMA_SERVLET));
+        $rawResponse = $response->getRawResponse();
+        if ($rawResponse === null) {
+            // No answer from Solr (e.g. not reachable): default schema, not cached, so the next call asks again.
+            return $this->schemaParser->parseJson('{}');
+        }
 
-        $this->schema = $this->schemaParser->parseJson($response->getRawResponse());
+        $this->schema = $this->schemaParser->parseJson($rawResponse);
         return $this->schema;
     }
 
