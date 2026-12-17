@@ -6,9 +6,6 @@
 			<trans-unit id="status_solr_access-filter" resname="status_solr_access-filter">
 				<source>Solr Access Filter Plugin</source>
 			</trans-unit>
-			<trans-unit id="status_solr_allow-url-open" resname="status_solr_allow-url-open">
-				<source>URL-aware fopen wrappers</source>
-			</trans-unit>
 			<trans-unit id="status_solr_connectionstatus" resname="status_solr_connectionstatus">
 				<source>Solr Connection Status</source>
 			</trans-unit>
