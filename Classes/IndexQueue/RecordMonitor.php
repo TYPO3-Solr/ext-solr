@@ -104,6 +104,14 @@ class RecordMonitor
             );
         }
 
+        // Restoring a deleted record (e.g. from the recycler) sets deleted = 0 without the datamap
+        // hooks, so it has to be handled like an update here (#4236)
+        if ($command === 'undelete' && ($GLOBALS['BE_USER']->workspace ?? null) == 0) {
+            $this->eventDispatcher->dispatch(
+                new RecordUpdatedEvent((int)$uid, (string)$table),
+            );
+        }
+
         // moving pages/records in LIVE workspace
         if ($command === 'move' && ($GLOBALS['BE_USER']->workspace ?? null) == 0) {
             $event = new RecordMovedEvent($uid, $table);
