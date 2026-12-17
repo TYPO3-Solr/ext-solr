@@ -751,6 +751,33 @@ final class RecordMonitorTest extends IntegrationTestBase
     }
 
     #[Test]
+    public function restoredPageIsAddedToTheQueueAgain(): void
+    {
+        // Restoring a deleted page, e.g. from the recycler, uses the DataHandler command "undelete" (#4236)
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/can_requeue_restored_page.csv');
+        $this->assertEmptyIndexQueue();
+
+        $this->dataHandler->start([], ['pages' => [2 => ['undelete' => 1]]], $this->backendUser);
+        $this->dataHandler->process_cmdmap();
+
+        self::assertSame([], $this->dataHandler->errorLog);
+        self::assertTrue($this->indexQueue->containsItem('pages', 2), 'The restored page is not in the index queue');
+    }
+
+    #[Test]
+    public function pageOfRestoredContentElementIsAddedToTheQueue(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/can_requeue_page_of_restored_content_element.csv');
+        $this->assertEmptyIndexQueue();
+
+        $this->dataHandler->start([], ['tt_content' => [20 => ['undelete' => 1]]], $this->backendUser);
+        $this->dataHandler->process_cmdmap();
+
+        self::assertSame([], $this->dataHandler->errorLog);
+        self::assertTrue($this->indexQueue->containsItem('pages', 2), 'The page of the restored content element is not in the index queue');
+    }
+
+    #[Test]
     public function canHandePageTreeMovement(): void
     {
         $this->importCSVDataSet(__DIR__ . '/Fixtures/can_handle_page_tree_movement.csv');
