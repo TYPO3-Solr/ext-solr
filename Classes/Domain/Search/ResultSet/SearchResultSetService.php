@@ -139,9 +139,11 @@ class SearchResultSetService
         // performing the actual search, sending the query to the Solr server
         $response = $this->doASearch($query, $searchRequest);
 
-        if ($searchRequest->getResultsPerPage() === 0) {
-            // when resultPerPage was forced to 0 we also set the numFound to 0 to hide results, e.g.
-            // when results for the initial search should not be shown.
+        // when resultPerPage was forced to 0 we also set the numFound to 0 to hide results, e.g.
+        // when results for the initial search should not be shown.
+        // A grouped response has no node "response", so there is nothing to hide.
+        // @extensionScannerIgnoreLine
+        if ($searchRequest->getResultsPerPage() === 0 && isset($response->response)) {
             // @extensionScannerIgnoreLine
             $response->response->numFound = 0;
         }
