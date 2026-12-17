@@ -27,9 +27,12 @@ use Psr\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\DependencyInjection\Container;
 use Traversable;
 use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\EventDispatcher\NoopEventDispatcher;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Extbase\Mvc\ExtbaseRequestParameters;
+use TYPO3\CMS\Extbase\Mvc\Request as ExtbaseRequest;
 use TYPO3\CMS\Frontend\ContentObject\AbstractContentObject;
 use TYPO3\CMS\Frontend\ContentObject\ContentObjectFactory;
 use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
@@ -64,6 +67,35 @@ final class AbstractIndexerTest extends SetUpUnitTestCase
         $container->set(ContentObjectFactory::class, $this->contentObjectFactoryMock);
         $container->set(EventDispatcherInterface::class, new NoopEventDispatcher());
         GeneralUtility::setContainer($container);
+    }
+
+    /**
+     * $GLOBALS['TYPO3_REQUEST'] is only guaranteed to be a ServerRequestInterface,
+     * e.g. it can be an Extbase request. Such a frontend request must be used as it is.
+     *
+     * @see https://github.com/TYPO3-Solr/ext-solr/issues/4596
+     */
+    #[Test]
+    public function getRequestReturnsFrontendRequestThatIsNoCoreServerRequest(): void
+    {
+        $frontendRequest = new ExtbaseRequest(
+            (new ServerRequest())
+                ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_FE)
+                ->withAttribute('extbase', new ExtbaseRequestParameters()),
+        );
+        $indexer = new class () extends AbstractIndexer {
+            public function callGetRequest(int $pageId, int $languageId): mixed
+            {
+                return $this->getRequest($pageId, $languageId);
+            }
+        };
+
+        $GLOBALS['TYPO3_REQUEST'] = $frontendRequest;
+        try {
+            self::assertSame($frontendRequest, $indexer->callGetRequest(1, 0));
+        } finally {
+            unset($GLOBALS['TYPO3_REQUEST']);
+        }
     }
 
     /**
