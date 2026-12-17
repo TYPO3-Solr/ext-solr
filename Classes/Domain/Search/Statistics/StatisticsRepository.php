@@ -35,14 +35,35 @@ class StatisticsRepository extends AbstractRepository
      */
     public function getSearchStatistics(StatisticsFilterDto $statisticsFilterDto): array
     {
-        return $this->getPreparedQueryBuilderForSearchStatisticsAndTopKeywords(
-            $statisticsFilterDto->getSiteRootPageId(),
-            $statisticsFilterDto->getQueriesStartDate(),
-            $statisticsFilterDto->getEndDateTimestamp(),
-            $statisticsFilterDto->getQueriesLimit(),
-        )
-            ->executeQuery()
-            ->fetchAllAssociative();
+        return $this->normalizeKeywordStatisticsRows(
+            $this->getPreparedQueryBuilderForSearchStatisticsAndTopKeywords(
+                $statisticsFilterDto->getSiteRootPageId(),
+                $statisticsFilterDto->getQueriesStartDate(),
+                $statisticsFilterDto->getEndDateTimestamp(),
+                $statisticsFilterDto->getQueriesLimit(),
+            )
+                ->executeQuery()
+                ->fetchAllAssociative(),
+        );
+    }
+
+    /**
+     * Gives count, hits and percent the same type and precision on every database.
+     *
+     * The databases return AVG() and divisions as strings of different precision
+     * (e.g. "5.0000" on MySQL, "5.0000000000000000" on PostgreSQL).
+     */
+    protected function normalizeKeywordStatisticsRows(array $rows): array
+    {
+        return array_map(
+            static function (array $row): array {
+                $row['count'] = (int)$row['count'];
+                $row['hits'] = round((float)$row['hits'], 2);
+                $row['percent'] = round((float)$row['percent'], 2);
+                return $row;
+            },
+            $rows,
+        );
     }
 
     /**
@@ -66,7 +87,8 @@ class StatisticsRepository extends AbstractRepository
             ->addSelect(
                 $queryBuilder->expr()->count('keywords', 'count'),
                 $queryBuilder->expr()->avg('num_found', 'hits'),
-                '(' . $queryBuilder->expr()->count('keywords') . ' * 100 / ' . $countRows . ') AS percent',
+                // 100.0, not 100: PostgreSQL divides two integers as integers.
+                '(' . $queryBuilder->expr()->count('keywords') . ' * 100.0 / ' . $countRows . ') AS percent',
             );
 
         $queryBuilder
@@ -141,9 +163,11 @@ class StatisticsRepository extends AbstractRepository
             $queryBuilder->andWhere($queryBuilder->expr()->gt('num_found', 0));
         }
 
-        return $queryBuilder
-            ->executeQuery()
-            ->fetchAllAssociative();
+        return $this->normalizeKeywordStatisticsRows(
+            $queryBuilder
+                ->executeQuery()
+                ->fetchAllAssociative(),
+        );
     }
 
     /**
