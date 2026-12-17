@@ -1,0 +1,39 @@
+name: needs feedback
+run-name: "Close issues that got no feedback"
+
+# Issues with the label "needs feedback" wait for an answer from the reporter.
+# Any reply or other activity removes the label, so the issue goes back to the maintainers.
+# Without activity for 30 days, the issue is closed as "not planned".
+# Issues that are labelled by hand are never closed before the 30 days have passed.
+
+on:
+  schedule:
+    - cron: '42 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  close-without-feedback:
+    name: "Close issues without feedback"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/stale@v11
+        with:
+          # Only issues that a maintainer labelled "needs feedback" are handled.
+          only-issue-labels: 'needs feedback'
+          stale-issue-label: 'needs feedback'
+          # The label is set by hand, the workflow never adds it.
+          days-before-stale: -1
+          days-before-close: 30
+          remove-stale-when-updated: true
+          close-issue-reason: not_planned
+          close-issue-message: >
+            This issue has been closed because there was no reply to our question for 30 days.
+            With the information in this issue we cannot take it further.
+            If you can still reproduce it with EXT:solr 13.2 or 14.1, please comment here or open a new issue
+            with the steps to reproduce.
+          # Pull requests are not handled.
+          days-before-pr-stale: -1
+          days-before-pr-close: -1
