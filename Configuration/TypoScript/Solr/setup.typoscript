@@ -278,8 +278,6 @@ plugin.tx_solr {
           field = type
         }
       }
-
-      showAllLink.wrap = <li>|</li>
     }
 
     elevation = 0
