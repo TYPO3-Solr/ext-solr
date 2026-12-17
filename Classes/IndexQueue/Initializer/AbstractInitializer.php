@@ -133,7 +133,7 @@ abstract class AbstractInitializer implements IndexQueueInitializer
         /** @var ConnectionPool $connectionPool */
         $connectionPool = GeneralUtility::makeInstance(ConnectionPool::class);
 
-        $fetchItemsQuery = $this->buildSelectStatement() . ', "" as errors '
+        $fetchItemsQuery = $this->buildSelectStatement() . ", '' as errors "
             . 'FROM ' . $this->type . ' '
             . 'WHERE '
             . $this->buildPagesClause()
