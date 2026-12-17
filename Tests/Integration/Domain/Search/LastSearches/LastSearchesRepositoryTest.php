@@ -64,4 +64,14 @@ final class LastSearchesRepositoryTest extends IntegrationTestBase
         $actual = $this->lastSearchesRepository->findAllKeywords();
         self::assertSame(['1', '4', '3', '2'], $actual);
     }
+
+    #[Test]
+    public function addingTheSameKeywordsTwiceInTheSameSecondDoesNotFail(): void
+    {
+        // The second update writes the same values, so the database reports 0 changed rows (#4499).
+        $this->lastSearchesRepository->add('solr', 1);
+        $this->lastSearchesRepository->add('solr', 1);
+
+        self::assertSame('solr', $this->lastSearchesRepository->findAllKeywords()[0]);
+    }
 }
