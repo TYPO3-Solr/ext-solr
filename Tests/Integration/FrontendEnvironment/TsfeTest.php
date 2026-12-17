@@ -5,6 +5,7 @@ namespace ApacheSolrForTypo3\Solr\Tests\Integration\FrontendEnvironment;
 use ApacheSolrForTypo3\Solr\FrontendEnvironment\Tsfe;
 use ApacheSolrForTypo3\Solr\Tests\Integration\IntegrationTestBase;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Exception\SiteNotFoundException;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Frontend\Controller\TypoScriptFrontendController;
 
@@ -39,5 +40,15 @@ class TsfeTest extends IntegrationTestBase
             'The TSFE can not be initialized for page with fe_group="-2". ' .
                 'This will lead to failures on editing the [sub]pages in BE for pages with fe_group="-2".',
         );
+    }
+
+    #[Test]
+    public function initializingTsfeForMissingPageThrowsSiteNotFoundException(): void
+    {
+        $this->writeDefaultSolrTestSiteConfiguration();
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/can_initialize_tsfe_for_page_with_different_fe_groups_settings.csv');
+
+        $this->expectException(SiteNotFoundException::class);
+        GeneralUtility::makeInstance(Tsfe::class)->getTsfeByPageIdAndLanguageId(4711);
     }
 }

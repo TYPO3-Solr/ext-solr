@@ -334,7 +334,8 @@ class Tsfe implements SingletonInterface
 
         $pageRecord = BackendUtility::getRecord('pages', $pidToUse);
         $isSpacerOrSysfolder = ($pageRecord['doktype'] ?? null) == PageRepository::DOKTYPE_SPACER || ($pageRecord['doktype'] ?? null) == PageRepository::DOKTYPE_SYSFOLDER;
-        if ($isSpacerOrSysfolder === false && $this->isPageAvailableForTSFE($pageRecord)) {
+        // A missing page record (e.g. a page deleted without the queue noticing) takes the site lookup below.
+        if ($isSpacerOrSysfolder === false && is_array($pageRecord) && $this->isPageAvailableForTSFE($pageRecord)) {
             return $pidToUse;
         }
 
