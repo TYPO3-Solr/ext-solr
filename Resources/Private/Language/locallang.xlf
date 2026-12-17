@@ -212,6 +212,9 @@
 			<trans-unit id="results_per_page" xml:space="preserve">
 				<source>Results per page:</source>
 			</trans-unit>
+			<trans-unit id="results_per_page_submit" xml:space="preserve">
+				<source>Show</source>
+			</trans-unit>
 			<trans-unit id="error_errors" xml:space="preserve">
 				<source>We're sorry, there were some errors:</source>
 			</trans-unit>
