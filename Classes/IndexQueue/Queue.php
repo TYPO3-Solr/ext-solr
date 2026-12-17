@@ -283,22 +283,27 @@ class Queue implements QueueInterface
         int $itemUid,
     ): int {
         $itemTypeHasStartTimeColumn = false;
-        $changedTimeColumns = $GLOBALS['TCA'][$itemType]['ctrl']['tstamp'];
+        // Tables without ctrl.tstamp count as changed now (#3793)
+        $timestampField = $GLOBALS['TCA'][$itemType]['ctrl']['tstamp'] ?? '';
+        $changedTimeColumns = ['uid'];
+        if ($timestampField !== '') {
+            $changedTimeColumns[] = $timestampField;
+        }
         $startTime = 0;
         $pageChangedTime = 0;
 
         if (!empty($GLOBALS['TCA'][$itemType]['ctrl']['enablecolumns']['starttime'])) {
             $itemTypeHasStartTimeColumn = true;
-            $changedTimeColumns .= ', ' . $GLOBALS['TCA'][$itemType]['ctrl']['enablecolumns']['starttime'];
+            $changedTimeColumns[] = $GLOBALS['TCA'][$itemType]['ctrl']['enablecolumns']['starttime'];
         }
         if ($itemType === 'pages') {
             // does not carry time information directly, but needed to support
             // canonical pages
-            $changedTimeColumns .= ', content_from_pid';
+            $changedTimeColumns[] = 'content_from_pid';
         }
 
-        $record = BackendUtility::getRecord($itemType, $itemUid, $changedTimeColumns);
-        $itemChangedTime = $record[$GLOBALS['TCA'][$itemType]['ctrl']['tstamp']];
+        $record = BackendUtility::getRecord($itemType, $itemUid, implode(', ', $changedTimeColumns));
+        $itemChangedTime = $timestampField !== '' ? (int)($record[$timestampField] ?? 0) : time();
 
         if ($itemTypeHasStartTimeColumn) {
             $startTime = $record[$GLOBALS['TCA'][$itemType]['ctrl']['enablecolumns']['starttime']];
