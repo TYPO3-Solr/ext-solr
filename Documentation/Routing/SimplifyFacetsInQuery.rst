@@ -25,7 +25,7 @@ Concat multiple values into a string
 
 To activate the concatenation of multiple values add the `concat` entry and set the value to `true`.
 
-By default the values will concat with a colon. If you need a different separator, add the entry `valueSeparator` and set a value that fits your need.
+By default the values will concat with a comma. If you need a different separator, add the entry `multiValueSeparator` and set a value that fits your need.
 
 .. code-block:: yaml
 
@@ -34,7 +34,7 @@ By default the values will concat with a colon. If you need a different separato
       solr:
         query:
           concat: true
-          # valueSeparator: ','
+          # multiValueSeparator: ','
 
 Before Solr concatenates the values, they will be sorted in alphanumeric matter.
 
@@ -125,7 +125,7 @@ This example shows all configurations together, which were done above in step by
           # Note: If you active the mask option, the concat feature turn on automatically
           #
           concat: true
-          # valueSeparator: ','
+          # multiValueSeparator: ','
 
           # You can tell Solr to mask query facets. This feature require the map below
           #
