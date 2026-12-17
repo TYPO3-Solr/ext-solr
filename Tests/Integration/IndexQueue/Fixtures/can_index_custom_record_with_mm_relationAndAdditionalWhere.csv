@@ -24,7 +24,7 @@ page.10 = CONTENT
 page.10 {
     table = tt_content
     select.orderBy = sorting
-    select.where = colPos=0
+    select.where = {#colPos}=0
     renderObj = COA
     renderObj {
         10 = TEXT
