@@ -81,11 +81,6 @@ abstract class AbstractUpdateHandler
 
     protected SolrLogManager $logger;
 
-    /**
-     * @var QueryBuilder[]
-     */
-    protected array $queryBuilders = [];
-
     public function __construct(
         ConfigurationAwareRecordService $recordService,
         FrontendEnvironment $frontendEnvironment,
@@ -304,15 +299,14 @@ abstract class AbstractUpdateHandler
     }
 
     /**
-     * Returns the prepared QueryBuilder for given table
+     * Returns a new QueryBuilder for the given table.
+     *
+     * Not cached: a shared builder keeps the named parameters and the removed restrictions
+     * of every previous query, which grows without bound in bulk operations.
      */
     protected function getQueryBuilderForTable(string $table): QueryBuilder
     {
-        if (!isset($this->queryBuilders[$table])) {
-            $this->queryBuilders[$table] = GeneralUtility::makeInstance(ConnectionPool::class)->getQueryBuilderForTable($table);
-        }
-
-        return $this->queryBuilders[$table];
+        return GeneralUtility::makeInstance(ConnectionPool::class)->getQueryBuilderForTable($table);
     }
 
     /**
