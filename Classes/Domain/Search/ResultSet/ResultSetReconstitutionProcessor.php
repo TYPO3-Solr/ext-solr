@@ -128,8 +128,10 @@ class ResultSetReconstitutionProcessor implements SearchResultSetProcessor
             return $resultSet;
         }
 
-        $originalQuery = $this->resolveOriginalQuery($resultSet);
-        $originalQueryIsEscaped = $this->getEscapedQueryFromResponse($resultSet) !== null;
+        // The offsets of the suggestions refer to the escaped "q" parameter echoed by Solr.
+        $escapedQuery = $this->getEscapedQueryFromResponse($resultSet);
+        $originalQueryIsEscaped = $escapedQuery !== null;
+        $originalQuery = $escapedQuery ?? $this->getRawUserQuery($resultSet);
 
         $misspelledTerm = '';
         foreach ($response->spellcheck->suggestions as $suggestionData) {
@@ -234,19 +236,10 @@ class ResultSetReconstitutionProcessor implements SearchResultSetProcessor
     }
 
     /**
-     * Resolves the original user query that Solr saw when computing spellcheck offsets.
-     *
-     * Prefers `responseHeader.params.q` because the start/end offsets returned per suggestion
-     * are relative to that exact string. Falls back to the SearchRequest's raw user query
-     * (useful when tests only provide a request mock).
+     * Fallback when Solr does not echo the "q" parameter (e.g. when tests only provide a request mock).
      */
-    private function resolveOriginalQuery(SearchResultSet $resultSet): string
+    private function getRawUserQuery(SearchResultSet $resultSet): string
     {
-        $paramsQuery = $this->getEscapedQueryFromResponse($resultSet);
-        if ($paramsQuery !== null) {
-            return $paramsQuery;
-        }
-
         $searchRequest = $resultSet->getUsedSearchRequest();
         return $searchRequest !== null ? $searchRequest->getRawUserQuery() : '';
     }
