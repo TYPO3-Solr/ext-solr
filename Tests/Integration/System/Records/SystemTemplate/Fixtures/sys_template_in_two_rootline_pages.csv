@@ -1,0 +1,4 @@
+"sys_template",
+,"uid","pid","root","sorting","config"
+,776,33,1,100,"page = PAGE"
+,777,9000,0,100,"page.10 = TEXT"

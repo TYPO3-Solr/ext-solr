@@ -172,9 +172,12 @@ abstract class AbstractInitializer implements IndexQueueInitializer
      */
     protected function buildSelectStatement(): string
     {
-        $changedField = $GLOBALS['TCA'][$this->type]['ctrl']['tstamp'];
+        // Tables without ctrl.tstamp use the initialization time; with 0 the item would never be
+        // indexed, because the queue only picks items whose changed time is after the indexed time (#3793).
+        $timestampField = $GLOBALS['TCA'][$this->type]['ctrl']['tstamp'] ?? '';
+        $changedField = $timestampField !== '' ? $timestampField : (string)time();
         if (!empty($GLOBALS['TCA'][$this->type]['ctrl']['enablecolumns']['starttime'])) {
-            $changedField = 'GREATEST(' . $GLOBALS['TCA'][$this->type]['ctrl']['enablecolumns']['starttime'] . ',' . $GLOBALS['TCA'][$this->type]['ctrl']['tstamp'] . ')';
+            $changedField = 'GREATEST(' . $GLOBALS['TCA'][$this->type]['ctrl']['enablecolumns']['starttime'] . ',' . $changedField . ')';
         }
         $itemPidExpression = $this->getItemPidExpression();
         return 'SELECT '
