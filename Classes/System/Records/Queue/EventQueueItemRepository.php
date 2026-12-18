@@ -22,6 +22,7 @@ use ApacheSolrForTypo3\Solr\System\Records\AbstractRepository;
 use ApacheSolrForTypo3\Solr\Util;
 use Doctrine\DBAL\Exception as DBALException;
 use TYPO3\CMS\Core\Context\Exception\AspectNotFoundException;
+use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\SingletonInterface;
 
 /**
@@ -40,13 +41,15 @@ class EventQueueItemRepository extends AbstractRepository implements SingletonIn
     {
         $serializedEvent = serialize($event);
 
+        // The serialized event can contain NUL bytes (protected properties). It is bound as a
+        // large object, otherwise PostgreSQL rejects it for the bytea column.
         $queryBuilder = $this->getQueryBuilder();
         $queryBuilder
             ->insert($this->table)
             ->values([
-                'tstamp' => Util::getExecutionTime(),
-                'event' => $serializedEvent,
-            ])
+                'tstamp' => $queryBuilder->createNamedParameter(Util::getExecutionTime(), Connection::PARAM_INT),
+                'event' => $queryBuilder->createNamedParameter($serializedEvent, Connection::PARAM_LOB),
+            ], false)
             ->executeStatement();
     }
 
@@ -70,9 +73,19 @@ class EventQueueItemRepository extends AbstractRepository implements SingletonIn
             $queryBuilder->andWhere($queryBuilder->expr()->eq('error', 0));
         }
 
-        return $queryBuilder
+        $rows = $queryBuilder
             ->executeQuery()
             ->fetchAllAssociative();
+
+        // PostgreSQL returns bytea columns as stream resources.
+        foreach ($rows as &$row) {
+            if (is_resource($row['event'] ?? null)) {
+                $row['event'] = (string)stream_get_contents($row['event']);
+            }
+        }
+        unset($row);
+
+        return $rows;
     }
 
     /**
