@@ -1014,16 +1014,6 @@ The following example shows how to keep all options of all facets by keeping the
     plugin.tx_solr.search.faceting.minimumCount = 0
 
 
-faceting.showAllLink.wrap
-~~~~~~~~~~~~~~~~~~~~~~~~~
-
-:Type: String
-:TS Path: plugin.tx_solr.search.faceting.showAllLink.wrap
-:Since: 1.0
-:Default: <li>|</li>
-
-Defines the output of the "Show more" link, that is rendered if there are more facets given than set by faceting.limit.
-
 faceting.showEmptyFacets
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
