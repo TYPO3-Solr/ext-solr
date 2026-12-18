@@ -26,28 +26,37 @@ use PHPUnit\Framework\Attributes\Test;
 class AccessFilterPluginInstalledStatusTest extends SetUpUnitTestCase
 {
     #[Test]
-    public function getInstalledPluginVersionReturnsVersionFromPluginDescription(): void
+    public function isPluginInstalledReturnsTrueForConfiguredQueryParser(): void
     {
-        $pluginsInformation = json_encode(['plugins' => ['OTHER' => [
-            AccessFilterPluginInstalledStatus::PLUGIN_CLASS_NAME => [
-                'description' => 'A filter plugin to support TYPO3 access restrictions (Version: 6.0.0-SNAPSHOT)',
-            ],
+        $coreConfiguration = json_encode(['config' => ['queryParser' => [
+            'typo3access' => ['class' => AccessFilterPluginInstalledStatus::PLUGIN_CLASS_NAME],
         ]]]);
 
-        self::assertSame('6.0.0', $this->getInstalledPluginVersionFor($pluginsInformation));
+        self::assertTrue($this->isPluginInstalledFor(new ResponseAdapter($coreConfiguration)));
     }
 
     #[Test]
-    public function getInstalledPluginVersionReturnsEmptyStringWithoutPluginsInformation(): void
+    public function isPluginInstalledReturnsFalseForOtherQueryParserClass(): void
     {
-        self::assertSame('', $this->getInstalledPluginVersionFor(null));
+        $coreConfiguration = json_encode(['config' => ['queryParser' => [
+            'typo3access' => ['class' => 'org.example.OtherQParserPlugin'],
+        ]]]);
+
+        self::assertFalse($this->isPluginInstalledFor(new ResponseAdapter($coreConfiguration)));
     }
 
-    protected function getInstalledPluginVersionFor(?string $pluginsInformation): string
+    #[Test]
+    public function isPluginInstalledReturnsFalseWithoutCoreConfiguration(): void
+    {
+        self::assertFalse($this->isPluginInstalledFor(new ResponseAdapter(null)));
+        self::assertFalse($this->isPluginInstalledFor(null));
+    }
+
+    protected function isPluginInstalledFor(?ResponseAdapter $coreConfiguration): bool
     {
         $adminService = $this->createMock(SolrAdminService::class);
-        $adminService->method('getPluginsInformation')->willReturn(new ResponseAdapter($pluginsInformation));
+        $adminService->method('getCoreConfiguration')->willReturn($coreConfiguration);
 
-        return (new AccessFilterPluginInstalledStatus())->getInstalledPluginVersion($adminService);
+        return (new AccessFilterPluginInstalledStatus())->isPluginInstalled($adminService);
     }
 }
