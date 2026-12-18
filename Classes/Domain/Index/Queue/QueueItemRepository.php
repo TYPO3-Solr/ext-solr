@@ -193,6 +193,7 @@ class QueueItemRepository extends AbstractRepository
                 'changed' => $changedTime,
                 'errors' => '',
                 'indexing_configuration' => $indexingConfiguration,
+                'indexing_priority' => $indexingPriority,
             ])->executeStatement();
     }
 

@@ -141,6 +141,21 @@ class QueueItemRepositoryTest extends IntegrationTestBase
     }
 
     #[Test]
+    public function addStoresIndexingPriority(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/can_keep_indexing_properties.csv');
+
+        $queueItemRepository = GeneralUtility::makeInstance(QueueItemRepository::class);
+        $queueItemRepository->add('pages', 4711, 1, 2, 'pages', 5);
+
+        $indexingPriority = $this->getConnectionPool()
+            ->getConnectionForTable('tx_solr_indexqueue_item')
+            ->select(['indexing_priority'], 'tx_solr_indexqueue_item', ['item_type' => 'pages', 'item_uid' => 4711])
+            ->fetchOne();
+        self::assertSame(5, (int)$indexingPriority);
+    }
+
+    #[Test]
     public function indexingPropertyIsKeptWhenItIsReferencedToAnotherQueueItem(): void
     {
         $this->importCSVDataSet(__DIR__ . '/Fixtures/can_keep_indexing_properties.csv');
