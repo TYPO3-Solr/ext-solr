@@ -28,7 +28,9 @@ use PHPUnit\Framework\MockObject\MockObject;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use Psr\Log\AbstractLogger;
 use Psr\Log\NullLogger;
+use Stringable;
 use TYPO3\CMS\Core\Http\NullResponse;
 use TYPO3\CMS\Core\Routing\PageSlugCandidateProvider;
 use TYPO3\CMS\Core\Routing\SiteMatcher;
@@ -71,6 +73,50 @@ class SolrRoutingMiddlewareTest extends SetUpUnitTestCase
         };
 
         parent::setUp();
+    }
+
+    #[Test]
+    public function requestForAPathWithoutPageIsNotLoggedAsError(): void
+    {
+        // /sitemap.xml, custom routes or 404s have no page; the middleware hands the request on
+        // unchanged, so this must not fill the log with errors (#3241).
+        $serverRequest = new ServerRequest('GET', 'https://domain.example/sitemap.xml');
+        $siteMatcherMock = $this->getMockBuilder(SiteMatcher::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['matchRequest'])
+            ->getMock();
+        $siteMatcherMock->method('matchRequest')->willReturn(
+            new SiteRouteResult(
+                new Uri('https://domain.example/sitemap.xml'),
+                new Site('website', 1, []),
+                new SiteLanguage(0, 'en_US', new Uri('https://domain.example/'), []),
+            ),
+        );
+        $this->routingServiceMock->method('getSiteMatcher')->willReturn($siteMatcherMock);
+        $pageSlugCandidateMock = $this->getMockBuilder(PageSlugCandidateProvider::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['getCandidatesForPath'])
+            ->getMock();
+        $pageSlugCandidateMock->method('getCandidatesForPath')->willReturn([]);
+        $this->routingServiceMock->method('getSlugCandidateProvider')->willReturn($pageSlugCandidateMock);
+
+        $logger = new class () extends AbstractLogger {
+            public array $levels = [];
+
+            public function log($level, string|Stringable $message, array $context = []): void
+            {
+                $this->levels[] = $level;
+            }
+        };
+
+        $solrRoutingMiddleware = new SolrRoutingMiddleware();
+        $solrRoutingMiddleware->setLogger($logger);
+        $solrRoutingMiddleware->injectRoutingService($this->routingServiceMock);
+        $solrRoutingMiddleware->process($serverRequest, $this->responseOutputHandler);
+
+        self::assertSame('/sitemap.xml', $this->responseOutputHandler->getRequest()->getUri()->getPath());
+        self::assertNotEmpty($logger->levels, 'The lookup is still logged, for debugging');
+        self::assertNotContains('error', $logger->levels);
     }
 
     #[Test]
