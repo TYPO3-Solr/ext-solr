@@ -23,6 +23,7 @@ use ApacheSolrForTypo3\Solr\System\Configuration\TypoScriptConfiguration;
 use ApacheSolrForTypo3\Solr\System\Solr\Document\Document;
 use Doctrine\DBAL\Exception as DBALException;
 use JsonException;
+use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Context\Exception\AspectNotFoundException;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Exception\SiteNotFoundException;
@@ -263,13 +264,18 @@ abstract class AbstractIndexer
     }
 
     /**
+     * Returns the current frontend request, or a simulated one for the page and language.
+     *
+     * The current request is only guaranteed to be a ServerRequestInterface, e.g. it can be an Extbase request,
+     * see https://github.com/TYPO3-Solr/ext-solr/issues/4596
+     *
      * @throws SiteNotFoundException
      * @throws AspectNotFoundException
      * @throws FrontendSimulationException
      * @throws JsonException
      * @throws DBALException
      */
-    protected function getRequest(int $pageId, int $languageId): ?ServerRequest
+    protected function getRequest(int $pageId, int $languageId): ?ServerRequestInterface
     {
         /** @noinspection PhpInternalEntityUsedInspection */
         if (($GLOBALS['TYPO3_REQUEST'] ?? null)?->getAttribute('applicationType')
