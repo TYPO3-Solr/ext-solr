@@ -37,10 +37,13 @@ class SuggestController extends AbstractBaseController
      *
      * @noinspection PhpUnused
      */
-    public function suggestAction(string $queryString, ?array $additionalFilters = []): ResponseInterface
+    public function suggestAction(string $queryString = '', ?array $additionalFilters = []): ResponseInterface
     {
         // Get suggestions
         $rawQuery = htmlspecialchars(mb_strtolower(trim($queryString)));
+        if ($rawQuery === '') {
+            return $this->htmlResponse(json_encode(['status' => false], JSON_UNESCAPED_SLASHES));
+        }
 
         if ($this->searchService === null) {
             return $this->handleSolrUnavailable();

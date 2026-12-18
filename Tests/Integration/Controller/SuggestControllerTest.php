@@ -89,6 +89,19 @@ final class SuggestControllerTest extends IntegrationTestBase
         }
     }
 
+    #[Test]
+    public function missingQueryStringReturnsEmptySuggestResponse(): void
+    {
+        $request = (new InternalRequest('http://testone.site/en/'))
+            ->withPageId(1)
+            ->withQueryParameter('type', '7384');
+
+        $response = $this->executeFrontendSubRequest($request);
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame('{"status":false}', (string)$response->getBody());
+    }
+
     protected function expectSuggested(string $prefix, string $expected)
     {
         $result = (string)($this->executeFrontendSubRequestForSuggestQueryString($prefix)->getBody());

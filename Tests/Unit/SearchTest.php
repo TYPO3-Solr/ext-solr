@@ -24,6 +24,7 @@ use ApacheSolrForTypo3\Solr\System\Solr\Service\SolrReadService;
 use ApacheSolrForTypo3\Solr\System\Solr\SolrConnection;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
+use ReflectionProperty;
 use Solarium\Client;
 use Symfony\Component\DependencyInjection\Container;
 use TYPO3\CMS\Core\Site\SiteFinder;
@@ -87,5 +88,14 @@ final class SearchTest extends SetUpUnitTestCase
         );
 
         $this->search->search($query, 0, null);
+    }
+
+    #[Test]
+    public function getResultsPerPageCastsRowsParameterToInteger(): void
+    {
+        $response = new ResponseAdapter('{"responseHeader":{"params":{"rows":"10"}}}', 200);
+        (new ReflectionProperty(Search::class, 'response'))->setValue($this->search, $response);
+
+        self::assertSame(10, $this->search->getResultsPerPage());
     }
 }
