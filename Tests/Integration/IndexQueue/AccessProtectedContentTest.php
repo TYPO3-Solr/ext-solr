@@ -129,7 +129,10 @@ final class AccessProtectedContentTest extends IntegrationTestBase
             'fixture' => 'can_index_access_protected_page',
             'expectedNumFound' => 1,
             'expectedAccessFieldValues' => [
-                '2:1/c:1',
+                // public content on a restricted page keeps the c:0 content variant; the page
+                // access element ("2:1") alone restricts the document (consistent with the
+                // "page protected by extend to subpages" case below, which is c:0, too).
+                '2:1/c:0',
             ],
             'expectedContents' => [
                 'public content of protected page',
@@ -137,6 +140,80 @@ final class AccessProtectedContentTest extends IntegrationTestBase
             'expectedNumFoundAnonymousUser' => 0,
             'userGroupToCheckAccessFilter' => '0,1',
             'expectedNumFoundLoggedInUser' => 1,
+        ];
+
+        // A page restricted to several groups ("1,2") whose content is public must be findable
+        // by *each* of its groups. Before the fix the page's fe_group was cast with (int), so
+        // only "c:1" was written and group-2-only users lost the page. Now c:0 is kept and the
+        // page access element ("2:1,2", OR semantics) grants both groups.
+        yield 'page restricted to multiple groups, first group finds it' => [
+            'fixture' => 'can_index_multi_group_access_protected_page',
+            'expectedNumFound' => 1,
+            'expectedAccessFieldValues' => [
+                '2:1,2/c:0',
+            ],
+            'expectedContents' => [
+                'public content of protected page',
+            ],
+            'expectedNumFoundAnonymousUser' => 0,
+            'userGroupToCheckAccessFilter' => '0,1',
+            'expectedNumFoundLoggedInUser' => 1,
+        ];
+
+        yield 'page restricted to multiple groups, second group finds it' => [
+            'fixture' => 'can_index_multi_group_access_protected_page',
+            'expectedNumFound' => 1,
+            'expectedAccessFieldValues' => [
+                '2:1,2/c:0',
+            ],
+            'expectedContents' => [
+                'public content of protected page',
+            ],
+            'expectedNumFoundAnonymousUser' => 0,
+            // the second (previously dropped) group must find the page, too
+            'userGroupToCheckAccessFilter' => '0,2',
+            'expectedNumFoundLoggedInUser' => 1,
+        ];
+
+        // A page restricted to several groups ("1,2") whose content is public EXCEPT for one
+        // element restricted to a subset (group 2) must be findable by every page group through
+        // a public (c:0) variant, while the restricted element stays on its own c:2 variant.
+        // The c:0 variant must not leak the restricted element. Two documents are produced with
+        // distinct ids (the content access group is part of the id), so this does not reintroduce
+        // the leak #4641 guarded against.
+        yield 'mixed page: page group without own restricted content finds public variant only' => [
+            'fixture' => 'can_index_multi_group_access_protected_page_with_protected_content',
+            'expectedNumFound' => 2,
+            'expectedAccessFieldValues' => [
+                '2:1,2/c:0',
+                '2:1,2/c:2',
+            ],
+            'expectedContents' => [
+                'public content of protected page',
+                'public content of protected pageprotected content of protected page',
+            ],
+            'expectedNumFoundAnonymousUser' => 0,
+            // group 1 has no own restricted content -> matches only the public (c:0) variant,
+            // not the group-2 content (c:2)
+            'userGroupToCheckAccessFilter' => '0,1',
+            'expectedNumFoundLoggedInUser' => 1,
+        ];
+
+        yield 'mixed page: restricted group finds public and restricted variant' => [
+            'fixture' => 'can_index_multi_group_access_protected_page_with_protected_content',
+            'expectedNumFound' => 2,
+            'expectedAccessFieldValues' => [
+                '2:1,2/c:0',
+                '2:1,2/c:2',
+            ],
+            'expectedContents' => [
+                'public content of protected page',
+                'public content of protected pageprotected content of protected page',
+            ],
+            'expectedNumFoundAnonymousUser' => 0,
+            // group 2 additionally matches its c:2 variant -> finds both documents
+            'userGroupToCheckAccessFilter' => '0,2',
+            'expectedNumFoundLoggedInUser' => 2,
         ];
 
         yield 'page for any login(-2)' => [
@@ -157,7 +234,10 @@ final class AccessProtectedContentTest extends IntegrationTestBase
             'fixture' => 'can_index_access_protected_page_with_protected_contents',
             'expectedNumFound' => 2,
             'expectedAccessFieldValues' => [
-                '2:1/c:1',
+                // public content keeps the c:0 variant (consistent with the plain "protected
+                // page" and "extend to subpages" cases); the page access element ("2:1") alone
+                // gates it. The group-2 element gets its own c:2 variant.
+                '2:1/c:0',
                 '2:1/c:2',
             ],
             'expectedContents' => [
@@ -173,7 +253,7 @@ final class AccessProtectedContentTest extends IntegrationTestBase
             'fixture' => 'can_index_access_protected_page_with_protected_contents',
             'expectedNumFound' => 2,
             'expectedAccessFieldValues' => [
-                '2:1/c:1',
+                '2:1/c:0',
                 '2:1/c:2',
             ],
             'expectedContents' => [
@@ -245,6 +325,89 @@ final class AccessProtectedContentTest extends IntegrationTestBase
             'expectedNumFoundAnonymousUser' => 0,
             'userGroupToCheckAccessFilter' => '0,1',
             'expectedNumFoundLoggedInUser' => 1,
+        ];
+    }
+
+    /**
+     * Checks behaviour, not access strings: each user group set must find exactly the markers
+     * TYPO3 would show it, and the queue item must not fail on any variant.
+     *
+     * @param array<int|string, array{visible: list<string>, hidden: list<string>}> $markersByUserGroups keyed by the groups passed to {!typo3access}
+     */
+    #[DataProvider('everyAccessVariantOfProtectedPageIsIndexedDataProvider')]
+    #[Test]
+    public function everyAccessVariantOfProtectedPageIsIndexed(string $fixture, array $markersByUserGroups): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/' . $fixture . '.csv');
+        $connection = GeneralUtility::makeInstance(\TYPO3\CMS\Core\Database\ConnectionPool::class)
+            ->getConnectionForTable('tx_solr_indexqueue_item');
+        $connection->executeStatement("UPDATE tx_solr_indexqueue_item SET errors = ''");
+
+        $site = GeneralUtility::makeInstance(SiteRepository::class)->getFirstAvailableSite();
+        $indexed = GeneralUtility::makeInstance(IndexService::class, $site)->indexItems(10);
+        $this->waitToBeVisibleInSolr();
+
+        $queueErrors = (string)$connection->select(['errors'], 'tx_solr_indexqueue_item', ['uid' => 4711])->fetchOne();
+        $allDocuments = json_decode(
+            file_get_contents($this->getSolrCoreUrl() . '/select?q=*:*&fl=id,access,content&sort=access%20asc'),
+            true,
+        )['response']['docs'] ?? [];
+        $diagnostics = 'indexItems(): ' . var_export($indexed, true)
+            . "\nqueue errors: " . $queueErrors
+            . "\ndocuments: " . json_encode($allDocuments, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+
+        $problems = [];
+        if ($queueErrors !== '') {
+            $problems[] = 'queue item failed';
+        }
+        foreach ($markersByUserGroups as $userGroups => $markers) {
+            $found = json_decode(
+                file_get_contents($this->getSolrCoreUrl() . '/select?q=*:*&fl=content&fq={!typo3access}' . $userGroups),
+                true,
+            )['response']['docs'] ?? [];
+            $foundContent = implode(' | ', array_map(static fn(array $doc): string => (string)($doc['content'] ?? ''), $found));
+            foreach ($markers['visible'] as $marker) {
+                if (!str_contains($foundContent, $marker)) {
+                    $problems[] = sprintf('groups %s: "%s" not found', $userGroups, $marker);
+                }
+            }
+            foreach ($markers['hidden'] as $marker) {
+                if (str_contains($foundContent, $marker)) {
+                    $problems[] = sprintf('groups %s: "%s" found, must be hidden', $userGroups, $marker);
+                }
+            }
+        }
+
+        self::assertSame([], $problems, $diagnostics);
+    }
+
+    public static function everyAccessVariantOfProtectedPageIsIndexedDataProvider(): Traversable
+    {
+        // Matrix B6: the content group 1 equals the page group, group 3 is no page group.
+        $public = 'public content of protected page';
+        $groupOne = 'group one content';
+        $groupThree = 'group three content';
+        yield 'B6: page "1", content for group 1 and group 3' => [
+            'fixture' => 'can_index_protected_page_with_page_group_and_other_group_content',
+            'markersByUserGroups' => [
+                '0' => ['visible' => [], 'hidden' => [$public, $groupOne, $groupThree]],
+                '0,3' => ['visible' => [], 'hidden' => [$public, $groupOne, $groupThree]],
+                '0,1' => ['visible' => [$public, $groupOne], 'hidden' => [$groupThree]],
+                '0,1,3' => ['visible' => [$public, $groupOne, $groupThree], 'hidden' => []],
+            ],
+        ];
+
+        // Matrix C4: the parent requires group 1 via extendToSubpages, the sub page itself group 2.
+        $publicSub = 'public content of sub page';
+        $groupOneSub = 'group one content of sub page';
+        yield 'C4: parent "1" + extendToSubpages, sub page "2", content for group 1' => [
+            'fixture' => 'can_index_protected_sub_page_of_extend_to_subpage_page_with_parent_group_content',
+            'markersByUserGroups' => [
+                '0' => ['visible' => [], 'hidden' => [$publicSub, $groupOneSub]],
+                '0,1' => ['visible' => [], 'hidden' => [$publicSub, $groupOneSub]],
+                '0,2' => ['visible' => [], 'hidden' => [$publicSub, $groupOneSub]],
+                '0,1,2' => ['visible' => [$publicSub, $groupOneSub], 'hidden' => []],
+            ],
         ];
     }
 }

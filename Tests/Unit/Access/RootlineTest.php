@@ -63,4 +63,55 @@ final class RootlineTest extends SetUpUnitTestCase
             $groups,
         );
     }
+
+    /**
+     * @return Traversable<string, array{
+     *     rootLineString: string,
+     *     expectedGroups: list<int>
+     * }>
+     */
+    public static function groupsRequiredByPageElementsDataProvider(): Traversable
+    {
+        yield 'page with one group' => [
+            'rootLineString' => '2:1/c:3',
+            'expectedGroups' => [1],
+        ];
+        yield 'page with several groups' => [
+            'rootLineString' => '2:1,2/c:0',
+            'expectedGroups' => [],
+        ];
+        yield 'parent and page with one group each' => [
+            'rootLineString' => '2:1/3:2/c:1',
+            'expectedGroups' => [1, 2],
+        ];
+        yield 'parent with several groups, page with one' => [
+            'rootLineString' => '2:1,2/3:3/c:0',
+            'expectedGroups' => [3],
+        ];
+        yield 'any login' => [
+            'rootLineString' => '2:-2/c:0',
+            'expectedGroups' => [-2],
+        ];
+        yield 'content element only' => [
+            'rootLineString' => 'c:1',
+            'expectedGroups' => [],
+        ];
+        yield 'record element only' => [
+            'rootLineString' => 'r:1',
+            'expectedGroups' => [],
+        ];
+    }
+
+    /**
+     * @param list<int> $expectedGroups
+     */
+    #[Test]
+    #[DataProvider('groupsRequiredByPageElementsDataProvider')]
+    public function getGroupsRequiredByPageElementsReturnsGroupsOfSingleGroupPageElements(string $rootLineString, array $expectedGroups): void
+    {
+        self::assertSame(
+            $expectedGroups,
+            (new Rootline($rootLineString))->getGroupsRequiredByPageElements(),
+        );
+    }
 }

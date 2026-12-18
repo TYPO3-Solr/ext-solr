@@ -199,6 +199,26 @@ class Rootline
     }
 
     /**
+     * The group of every page element that allows a single group only: every user who passes the
+     * page elements holds these. Groups of an element with several groups are alternatives.
+     *
+     * @return int[] sorted, unique user group IDs
+     */
+    public function getGroupsRequiredByPageElements(): array
+    {
+        $groups = [];
+
+        foreach ($this->rootlineElements as $rootlineElement) {
+            $rootlineElementGroups = $rootlineElement->getGroups();
+            if ($rootlineElement->getType() === RootlineElement::ELEMENT_TYPE_PAGE && count($rootlineElementGroups) === 1) {
+                $groups[] = $rootlineElementGroups[0];
+            }
+        }
+
+        return $this->cleanGroupArray($groups);
+    }
+
+    /**
      * Cleans an array of frontend user group IDs. Removes the duplicates and sorts
      * the array.
      *
