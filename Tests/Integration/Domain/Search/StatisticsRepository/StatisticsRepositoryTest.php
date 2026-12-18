@@ -36,11 +36,31 @@ class StatisticsRepositoryTest extends IntegrationTestBase
         $repository = GeneralUtility::makeInstance(StatisticsRepository::class);
         $topHits = $repository->getTopKeyWordsWithHits($filterDto);
         $expectedResult = [
-            ['keywords' => 'content', 'count' => 2, 'hits' => '5.0000', 'percent' => '50.0000'],
-            ['keywords' => 'typo3', 'count' => 1, 'hits' => '6.0000', 'percent' => '25.0000'],
+            ['keywords' => 'content', 'count' => 2, 'hits' => 5.0, 'percent' => 50.0],
+            ['keywords' => 'typo3', 'count' => 1, 'hits' => 6.0, 'percent' => 25.0],
         ];
 
         self::assertSame($expectedResult, $topHits);
+    }
+
+    #[Test]
+    public function topKeywordsHaveTheSameFractionalValuesOnEveryDatabase(): void
+    {
+        // 6 searches: the averages and shares do not divide evenly. PostgreSQL used to
+        // compute the share with an integer division (16 instead of 16.67).
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/statistics_fractions.csv');
+        $filterDto = self::getFilterDto(2, 1471203378);
+
+        /** @var StatisticsRepository $repository */
+        $repository = GeneralUtility::makeInstance(StatisticsRepository::class);
+
+        $expectedResult = [
+            ['keywords' => 'solr', 'count' => 3, 'hits' => 1.67, 'percent' => 50.0],
+            ['keywords' => 'typo3', 'count' => 2, 'hits' => 5.0, 'percent' => 33.33],
+            ['keywords' => 'cms', 'count' => 1, 'hits' => 4.0, 'percent' => 16.67],
+        ];
+        self::assertSame($expectedResult, $repository->getTopKeyWordsWithHits($filterDto));
+        self::assertSame($expectedResult, $repository->getSearchStatistics($filterDto));
     }
 
     #[Test]
@@ -55,7 +75,7 @@ class StatisticsRepositoryTest extends IntegrationTestBase
         $topHits = $repository->getTopKeyWordsWithoutHits($filterDto);
 
         $expectedResult = [
-            ['keywords' => 'cms', 'count' => 1, 'hits' => '0.0000', 'percent' => '25.0000'],
+            ['keywords' => 'cms', 'count' => 1, 'hits' => 0.0, 'percent' => 25.0],
         ];
 
         self::assertSame($expectedResult, $topHits);
