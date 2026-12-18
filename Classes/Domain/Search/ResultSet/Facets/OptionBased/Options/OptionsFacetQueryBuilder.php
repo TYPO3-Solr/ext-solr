@@ -63,6 +63,15 @@ class OptionsFacetQueryBuilder extends DefaultFacetQueryBuilder implements Facet
             $jsonFacetOptions['domain']['excludeTags'] = $excludeTags;
         }
 
+        $allowedValues = $this->getAllowedValues($facetConfiguration);
+        if ($allowedValues !== []) {
+            // The parser drops values that are not allowed. With a limit, Solr would return only the
+            // most frequent values, and an allowed value with few documents would be cut off before.
+            // Count only documents with an allowed value instead, and return all of their values.
+            $jsonFacetOptions['limit'] = -1;
+            $jsonFacetOptions['domain']['filter'] = '{!terms f=' . $facetConfiguration['field'] . '}' . implode(',', $allowedValues);
+        }
+
         $facetParameters['json.facet'][$facetName] = $jsonFacetOptions;
 
         return $facetParameters;

@@ -102,6 +102,41 @@ final class OptionsFacetQueryBuilderTest extends SetUpUnitTestCase
     }
 
     #[Test]
+    public function allowedValuesRestrictTheDomainAndLiftTheLimit(): void
+    {
+        $fakeFacetConfiguration = [
+            'field' => 'category',
+            'facetLimit' => 1,
+            'keepAllOptionsOnSelection' => 1,
+            'allowedValues' => 'men, woman,',
+        ];
+        $configurationMock = $this->createMock(TypoScriptConfiguration::class);
+        $configurationMock->expects(self::once())->method('getSearchFacetingFacetByName')->with('category')->willReturn(
+            $fakeFacetConfiguration,
+        );
+        $configurationMock->expects(self::any())->method('getSearchFacetingMinimumCount')->willReturn(1);
+
+        $builder = new OptionsFacetQueryBuilder();
+        $facetParameters = $builder->build('category', $configurationMock);
+        $expectedFacetParameters = [
+            'json.facet' => [
+                'category' => [
+                    'type' => 'terms',
+                    'field' => 'category',
+                    'limit' => -1,
+                    'mincount' => 1,
+                    'domain' => [
+                        'excludeTags' => 'category',
+                        'filter' => '{!terms f=category}men,woman',
+                    ],
+                ],
+            ],
+        ];
+
+        self::assertSame($expectedFacetParameters, $facetParameters, 'Can not build facet parameters as expected');
+    }
+
+    #[Test]
     public function canBuildLimitParameterFromGlobalSetting(): void
     {
         /**

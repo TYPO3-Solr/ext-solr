@@ -59,4 +59,27 @@ final class DefaultFacetQueryBuilderTest extends SetUpUnitTestCase
 
         self::assertStringNotContainsString('{!ex', $result['facet.field'][0]);
     }
+
+    #[Test]
+    public function allowedValuesLiftTheFacetLimitOfTheField(): void
+    {
+        $fakeConfigurationArray = [];
+        $fakeConfigurationArray['plugin.']['tx_solr.']['search.']['faceting'] = 1;
+        $fakeConfigurationArray['plugin.']['tx_solr.']['search.']['faceting.']['facets.'] = [
+            'pageHierarchy.' => [
+                'field' => 'rootline',
+                'type' => 'hierarchy',
+                'allowedValues' => '0-1/, 1-1/2/',
+            ],
+            'color.' => [
+                'field' => 'color',
+            ],
+        ];
+        $fakeConfiguration = new TypoScriptConfiguration($fakeConfigurationArray);
+
+        $defaultQueryBuilder = new DefaultFacetQueryBuilder();
+
+        self::assertSame(-1, $defaultQueryBuilder->build('pageHierarchy', $fakeConfiguration)['f.rootline.facet.limit'] ?? null);
+        self::assertArrayNotHasKey('f.color.facet.limit', $defaultQueryBuilder->build('color', $fakeConfiguration));
+    }
 }
