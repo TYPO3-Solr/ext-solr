@@ -65,9 +65,17 @@ class ExtensionConfiguration
 
     /**
      * Get configuration for allowSelfSignedCertificates
+     *
+     * @deprecated The option allowSelfSignedCertificates has no effect since EXT:solr 14.0, the HTTP based page indexer
+     *             that used it was removed. The method will be removed in EXT:solr 15.0.
      */
     public function getIsSelfSignedCertificatesEnabled(): bool
     {
+        trigger_error(
+            'ExtensionConfiguration::getIsSelfSignedCertificatesEnabled() is deprecated and will be removed in EXT:solr 15.0. ' .
+            'The option allowSelfSignedCertificates has no effect since EXT:solr 14.0.',
+            E_USER_DEPRECATED,
+        );
         return (bool)$this->getConfigurationOrDefaultValue('allowSelfSignedCertificates', false);
     }
 

@@ -9,9 +9,6 @@
 			<trans-unit id="extConf.category.routeEnhancer" resname="extConf.category.routeEnhancer">
 				<source>Route Enhancer</source>
 			</trans-unit>
-			<trans-unit id="extConf.allowSelfSignedCertificates" resname="extConf.allowSelfSignedCertificates">
-				<source>Allow self signed certificates</source>
-			</trans-unit>
 			<trans-unit id="extConf.enableRouteEnhancer" resname="extConf.enableRouteEnhancer">
 				<source>Enable route enhancer: If you want to use speaking URLs for Solr facets, you have to enable this option, otherwise the required Middleware is not active and the route enhancer has no effect.</source>
 			</trans-unit>

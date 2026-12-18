@@ -105,15 +105,6 @@ Advanced
 
 .. figure:: /Images/Backend/extensionconfiguration-advanced.png
 
-allowSelfSignedCertificates
-~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-:Type: Boolean
-:Since: 6.1
-:Default: 0
-
-Can be used to allow self signed certificates - when using the SSL protocol.
-
 enablePostBigRequest
 ~~~~~~~~~~~~~~~~~~~~
 

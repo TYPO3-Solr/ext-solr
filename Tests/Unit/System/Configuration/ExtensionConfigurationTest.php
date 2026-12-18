@@ -17,6 +17,7 @@ namespace ApacheSolrForTypo3\Solr\Tests\Unit\System\Configuration;
 
 use ApacheSolrForTypo3\Solr\System\Configuration\ExtensionConfiguration;
 use ApacheSolrForTypo3\Solr\Tests\Unit\SetUpUnitTestCase;
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Configuration\Exception\ExtensionConfigurationExtensionNotConfiguredException;
 use TYPO3\CMS\Core\Configuration\Exception\ExtensionConfigurationPathDoesNotExistException;
@@ -119,8 +120,13 @@ final class ExtensionConfigurationTest extends SetUpUnitTestCase
      * @throws ExtensionConfigurationPathDoesNotExistException
      */
     #[Test]
+    #[IgnoreDeprecations]
     public function testIsGetIsSelfSignedCertificatesEnabled(): void
     {
+        $this->expectUserDeprecationMessage(
+            'ExtensionConfiguration::getIsSelfSignedCertificatesEnabled() is deprecated and will be removed in EXT:solr 15.0. ' .
+            'The option allowSelfSignedCertificates has no effect since EXT:solr 14.0.',
+        );
         $defaultConfiguration = new ExtensionConfiguration();
         self::assertFalse($defaultConfiguration->getIsSelfSignedCertificatesEnabled());
         $configurationUseConfigurationAllowSelfSignedCertificates = new ExtensionConfiguration(
