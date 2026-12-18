@@ -20,6 +20,7 @@ use ApacheSolrForTypo3\Solr\Domain\Search\ResultSet\SearchResultSet;
 use ApacheSolrForTypo3\Solr\Domain\Site\SiteRepository;
 use ApacheSolrForTypo3\Solr\Exception\InvalidArgumentException;
 use ApacheSolrForTypo3\Solr\HtmlContentExtractor;
+use ApacheSolrForTypo3\Solr\System\Solr\ParsingUtil;
 use Doctrine\DBAL\Exception as DBALException;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Context\Context;
@@ -29,6 +30,7 @@ use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\IpAnonymizationUtility;
 use TYPO3\CMS\Frontend\Authentication\FrontendUserAuthentication;
+use UnexpectedValueException;
 
 /**
  * Writes statistics after searches have been conducted.
@@ -90,7 +92,7 @@ class StatisticsWriterProcessor
             'language' => $siteLanguage->getLanguageId(),
             // @extensionScannerIgnoreLine
             'num_found' => $resultSet->getAllResultCount(),
-            'suggestions_shown' => is_object($response->spellcheck->suggestions ?? null) ? (int)get_object_vars($response->spellcheck->suggestions) : 0,
+            'suggestions_shown' => $this->countSpellcheckSuggestions($response->spellcheck->suggestions ?? null),
             // @extensionScannerIgnoreLine
             'time_total' => $response->debug->timing->time ?? 0,
             // @extensionScannerIgnoreLine
@@ -125,6 +127,31 @@ class StatisticsWriterProcessor
         }
 
         return $keywords;
+    }
+
+    /**
+     * Number of misspelled terms Solr returned a suggestion for.
+     *
+     * With json.nl=flat (the EXT:solr default) the suggestions are a list of
+     * term and suggestion object in turn; with json.nl=map an object keyed
+     * by term.
+     */
+    protected function countSpellcheckSuggestions(mixed $suggestions): int
+    {
+        if (is_object($suggestions)) {
+            $suggestions = get_object_vars($suggestions);
+        } elseif (is_array($suggestions) && array_is_list($suggestions)) {
+            try {
+                $suggestions = ParsingUtil::getMapArrayFromFlatArray($suggestions);
+            } catch (UnexpectedValueException) {
+                return 0;
+            }
+        }
+        if (!is_array($suggestions)) {
+            return 0;
+        }
+
+        return count($suggestions);
     }
 
     /**

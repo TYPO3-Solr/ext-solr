@@ -23,7 +23,10 @@ use ApacheSolrForTypo3\Solr\Domain\Search\Statistics\StatisticsWriterProcessor;
 use ApacheSolrForTypo3\Solr\Domain\Site\Site;
 use ApacheSolrForTypo3\Solr\Domain\Site\SiteRepository;
 use ApacheSolrForTypo3\Solr\System\Configuration\TypoScriptConfiguration;
+use ApacheSolrForTypo3\Solr\System\Solr\ResponseAdapter;
 use ApacheSolrForTypo3\Solr\Tests\Unit\SetUpUnitTestCase;
+use Generator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use TYPO3\CMS\Core\Http\ServerRequest;
@@ -90,5 +93,64 @@ final class StatisticsWriterProcessorTest extends SetUpUnitTestCase
         });
 
         $this->processor->process($resultSetMock);
+    }
+
+    public static function spellcheckResponsesDataProvider(): Generator
+    {
+        $suggestion = ['numFound' => 1, 'startOffset' => 0, 'endOffset' => 6, 'suggestion' => ['content']];
+        yield 'no spellcheck section' => [['responseHeader' => ['status' => 0]], 0];
+        yield 'spellcheck without suggestions' => [['spellcheck' => ['suggestions' => []]], 0];
+        // json.nl=flat, the EXT:solr default: term, suggestion object, term, ...
+        yield 'one misspelled term (flat)' => [['spellcheck' => ['suggestions' => ['conent', $suggestion]]], 1];
+        yield 'two misspelled terms (flat)' => [['spellcheck' => ['suggestions' => ['conent', $suggestion, 'typ03', $suggestion]]], 2];
+        // json.nl=map
+        yield 'one misspelled term (map)' => [['spellcheck' => ['suggestions' => ['conent' => $suggestion]]], 1];
+        // The previous (int) cast of an array yielded 1 for any non-empty map.
+        yield 'two misspelled terms (map)' => [['spellcheck' => ['suggestions' => ['conent' => $suggestion, 'typ03' => $suggestion]]], 2];
+    }
+
+    /**
+     * suggestions_shown was always 0: the writer expected an object, but with
+     * json.nl=flat Solr returns the suggestions as a list. Even for an object
+     * the value was wrong, as it cast an array to int.
+     */
+    #[Test]
+    #[DataProvider('spellcheckResponsesDataProvider')]
+    public function suggestionsShownCountsTheTermsWithSuggestions(array $responseBody, int $expectedSuggestionsShown): void
+    {
+        $statisticData = $this->processAndCaptureStatisticData(new ResponseAdapter(json_encode($responseBody)));
+
+        self::assertSame($expectedSuggestionsShown, $statisticData['suggestions_shown']);
+    }
+
+    private function processAndCaptureStatisticData(ResponseAdapter $response): array
+    {
+        $GLOBALS['TYPO3_REQUEST'] = (new ServerRequest('https://typo3-solr.com/', 'GET'))
+            ->withAttribute('frontend.user', $this->createMock(FrontendUserAuthentication::class))
+            ->withAttribute('routing', new PageArguments(888, '0', []))
+            ->withAttribute('language', new SiteLanguage(0, 'en-US', new Uri('https://typo3-solr.com/'), []));
+
+        $fakeSite = $this->createMock(Site::class);
+        $fakeSite->method('getRootPageId')->willReturn(4711);
+        $this->siteRepositoryMock->method('getSiteByPageId')->willReturn($fakeSite);
+        $this->processor->method('getUserIp')->willReturn('192.168.2.22');
+        $this->processor->method('getTime')->willReturn(100);
+        $this->searchRequestMock->method('getContextTypoScriptConfiguration')->willReturn($this->typoScriptConfigurationMock);
+        $this->queryMock->method('getQuery')->willReturn('conent');
+
+        $resultSetMock = $this->createMock(SearchResultSet::class);
+        $resultSetMock->method('getUsedQuery')->willReturn($this->queryMock);
+        $resultSetMock->method('getUsedSearchRequest')->willReturn($this->searchRequestMock);
+        $resultSetMock->method('getResponse')->willReturn($response);
+
+        $captured = [];
+        $this->statisticsRepositoryMock->expects(self::once())->method('saveStatisticsRecord')
+            ->willReturnCallback(static function (array $statisticData) use (&$captured): void {
+                $captured = $statisticData;
+            });
+
+        $this->processor->process($resultSetMock);
+
+        return $captured;
     }
 }
