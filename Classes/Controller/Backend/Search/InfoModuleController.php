@@ -24,6 +24,8 @@ use ApacheSolrForTypo3\Solr\System\Solr\ResponseAdapter;
 use ApacheSolrForTypo3\Solr\System\Validator\Path;
 use Doctrine\DBAL\Exception as DBALException;
 use Psr\Http\Message\ResponseInterface;
+use TYPO3\CMS\Core\Localization\DateFormatter;
+use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\Configuration\ConfigurationManagerInterface;
@@ -187,9 +189,11 @@ class InfoModuleController extends AbstractModuleController
         $data = [];
         $chartData = $statisticsRepository->getQueriesOverTime($statisticsFilter, 86400);
 
+        // Replaces strftime(), deprecated since PHP 8.1; formats in the backend user's locale
+        $dateFormatter = GeneralUtility::makeInstance(DateFormatter::class);
+        $locale = ($GLOBALS['LANG'] ?? null) instanceof LanguageService ? $GLOBALS['LANG']->getLocale() : null;
         foreach ($chartData as $bucket) {
-            // @todo Replace deprecated strftime in php 8.1. Suppress warning for now
-            $labels[] = @strftime('%x', $bucket['timestamp']);
+            $labels[] = $dateFormatter->strftime('%x', (int)$bucket['timestamp'], $locale);
             $data[] = (int)$bucket['numQueries'];
         }
 
