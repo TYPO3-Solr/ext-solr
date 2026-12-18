@@ -43,6 +43,28 @@ final class StatisticsRepositoryTest extends IntegrationTestBase
         self::assertSame($expectedResult, $topHits);
     }
 
+    /**
+     * The fixture adds four older searches of the same site. The percentage
+     * is the share within the selected timeframe, so they must not change it.
+     */
+    #[Test]
+    public function percentOnlyCountsSearchesInTheSelectedTimeframe(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/statistics_outside_timeframe.csv');
+        $fixtureTimestamp = 1471203378;
+        $filterDto = self::getFilterDto(1, $fixtureTimestamp);
+
+        /** @var StatisticsRepository $repository */
+        $repository = GeneralUtility::makeInstance(StatisticsRepository::class);
+        $topHits = $repository->getTopKeyWordsWithHits($filterDto);
+        $expectedResult = [
+            ['keywords' => 'content', 'count' => 2, 'hits' => '5.0000', 'percent' => '50.0000'],
+            ['keywords' => 'typo3', 'count' => 1, 'hits' => '6.0000', 'percent' => '25.0000'],
+        ];
+
+        self::assertSame($expectedResult, $topHits);
+    }
+
     #[Test]
     public function canGetTopKeywordsWithoutHits(): void
     {
