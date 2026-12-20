@@ -362,7 +362,14 @@ final class ResultSetReconstitutionProcessorTest extends SetUpUnitTestCase
         $configuration = $this->getConfigurationArrayFromFacetConfigurationArray([
             'showEmptyFacets' => 0,
             'facets.' => [
-                'pages.' => ['label' => 'Pages', 'field' => 'type', 'excludeValues' => 'event'],
+                'pages.' => [
+                    'label' => 'Pages',
+                    'field' => 'type',
+                    'excludeValues' => 'event',
+                    'requirements.' => [
+                        'noEvents.' => ['facet' => 'events', 'values' => '__none'],
+                    ],
+                ],
                 'events.' => ['label' => 'Events', 'field' => 'type', 'excludeValues' => 'page'],
             ],
         ]);
@@ -372,6 +379,7 @@ final class ResultSetReconstitutionProcessorTest extends SetUpUnitTestCase
         $facets = $searchResultSet->getFacets();
         self::assertCount(1, $facets);
         self::assertSame('pages', $facets->getByPosition(0)->getName());
+        self::assertTrue($facets->getByPosition(0)->getAllRequirementsMet());
     }
 
     #[Test]

@@ -81,6 +81,12 @@ class RequirementsService
     {
         $facetToCheckRequirements = $facet->getResultSet()->getFacets()->getByName($facetNameToCheckRequirementsOn)->getByPosition(0);
         if (!$facetToCheckRequirements instanceof AbstractFacet) {
+            // A configured facet can be omitted from the result set when it has no visible options.
+            $configuration = $facet->getResultSet()->getUsedSearchRequest()?->getContextTypoScriptConfiguration();
+            if ($configuration?->getSearchFacetingFacetByName($facetNameToCheckRequirementsOn)) {
+                return [];
+            }
+
             throw new InvalidArgumentException(
                 'Requirement for non-existing facet configured',
                 4953268822,

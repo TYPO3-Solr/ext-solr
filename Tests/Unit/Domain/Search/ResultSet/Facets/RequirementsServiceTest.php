@@ -19,7 +19,9 @@ use ApacheSolrForTypo3\Solr\Domain\Search\ResultSet\Facets\OptionBased\Options\O
 use ApacheSolrForTypo3\Solr\Domain\Search\ResultSet\Facets\OptionBased\Options\OptionsFacet;
 use ApacheSolrForTypo3\Solr\Domain\Search\ResultSet\Facets\RequirementsService;
 use ApacheSolrForTypo3\Solr\Domain\Search\ResultSet\SearchResultSet;
+use ApacheSolrForTypo3\Solr\Domain\Search\SearchRequest;
 use ApacheSolrForTypo3\Solr\Exception\InvalidArgumentException;
+use ApacheSolrForTypo3\Solr\System\Configuration\TypoScriptConfiguration;
 use ApacheSolrForTypo3\Solr\Tests\Unit\SetUpUnitTestCase;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -230,6 +232,30 @@ final class RequirementsServiceTest extends SetUpUnitTestCase
         $resultSet->addFacet($categoryFacet);
         $service = new RequirementsService();
         $service->getAllRequirementsMet($categoryFacet);
+    }
+
+    #[Test]
+    public function configuredFacetMissingFromResultSetCountsAsUnselected(): void
+    {
+        $configurationMock = $this->createMock(TypoScriptConfiguration::class);
+        $configurationMock->method('getSearchFacetingFacetByName')->willReturn(['field' => 'colors_stringM']);
+        $searchRequestMock = $this->createMock(SearchRequest::class);
+        $searchRequestMock->method('getContextTypoScriptConfiguration')->willReturn($configurationMock);
+        $resultSet = new SearchResultSet();
+        $resultSet->setUsedSearchRequest($searchRequestMock);
+
+        $categoryConfig = [
+            'requirements.' => [
+                'noColor' => [
+                    'facet' => 'mycolor',
+                    'values' => '__none',
+                ],
+            ],
+        ];
+        $categoryFacet = new OptionsFacet($resultSet, 'mycategory', 'category_stringM', 'Category', $categoryConfig);
+        $resultSet->addFacet($categoryFacet);
+        $service = new RequirementsService();
+        self::assertTrue($service->getAllRequirementsMet($categoryFacet), 'A configured facet without visible options should count as unselected');
     }
 
     #[Test]
