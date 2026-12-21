@@ -20,6 +20,12 @@ on:
         required: false
         type: string
 
+# A newer push to the same pull request cancels the superseded run.
+# Pushes to branches, tags and manual/scheduled runs are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   IS_ON_GITHUB_ACTIONS: 'true'
   CI_BUILD_DIRECTORY: '/home/runner/work/ext-solr/ext-solr/.Build'
@@ -190,7 +196,8 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.PHP }}
-          coverage: pcov
+          # No coverage report is produced by any test command, so no driver is needed.
+          coverage: none
           tools: composer:v2
       -
         name: CI-Bootstrap
