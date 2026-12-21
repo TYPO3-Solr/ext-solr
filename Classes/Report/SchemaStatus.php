@@ -39,7 +39,7 @@ class SchemaStatus extends AbstractSolrStatus
      *
      * Must be updated when changing the schema.
      */
-    public const RECOMMENDED_SCHEMA_VERSION = 'tx_solr-13-1-0--20251024';
+    public const RECOMMENDED_SCHEMA_VERSION = 'tx_solr-13-2-0--20261214';
 
     /**
      * Compiles a collection of schema version checks against each configured

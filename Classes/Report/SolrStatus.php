@@ -175,8 +175,12 @@ class SolrStatus extends AbstractSolrStatus
     {
         try {
             $accessFilterPluginStatus = GeneralUtility::makeInstance(AccessFilterPluginInstalledStatus::class);
-            $accessFilterPluginVersion = $accessFilterPluginStatus->getInstalledPluginVersion($solrAdminService);
-            $accessFilterMessage = $accessFilterPluginVersion;
+            if ($accessFilterPluginStatus->isPluginInstalled($solrAdminService)) {
+                $accessFilterMessage = 'Installed';
+            } else {
+                $accessFilterMessage = 'Not installed';
+            }
+
         } catch (Throwable $e) {
             $this->responseStatus = ContextualFeedbackSeverity::ERROR;
             $accessFilterMessage = 'Error getting access filter: ' . $e->getMessage();

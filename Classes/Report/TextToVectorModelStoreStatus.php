@@ -31,6 +31,12 @@ use TYPO3\CMS\Reports\Status;
 class TextToVectorModelStoreStatus extends AbstractSolrStatus
 {
     /**
+     * Class name of the knn_text_to_vector query parser
+     */
+    private const TTV_QUERY_PARSER_CLASS_NAME =
+        'org.apache.solr.languagemodels.textvectorisation.search.TextToVectorQParserPlugin';
+
+    /**
      * Checks the status of the vector plugin and store
      *
      * @throws UnexpectedTYPO3SiteInitializationException
@@ -53,9 +59,8 @@ class TextToVectorModelStoreStatus extends AbstractSolrStatus
         $configuredModels = [];
         $missingModelConfigurations = 0;
         foreach ($endpoints as $endpoint => $adminService) {
-            // An unreachable Solr server answers without any plugins information.
-            $queryParsers = $adminService->getPluginsInformation()->plugins->QUERYPARSER ?? null;
-            if (!isset($queryParsers->{'org.apache.solr.llm.textvectorisation.search.TextToVectorQParserPlugin'})) {
+            $ttvQueryParser = $adminService->getCoreConfiguration()->config->queryParser->knn_text_to_vector ?? null;
+            if (($ttvQueryParser->class ?? '')  !== self::TTV_QUERY_PARSER_CLASS_NAME) {
                 $configuredEndpoints[] = [
                     'baseUrl' => $endpoint,
                     'status' => ContextualFeedbackSeverity::WARNING,
@@ -70,18 +75,18 @@ class TextToVectorModelStoreStatus extends AbstractSolrStatus
             ];
 
             $models = $adminService->getVectorModelStore();
-            if (!isset($models['llm'])) {
+            if (!isset($models['language-models'])) {
                 $configuredModels[] = [
                     'baseUrl' => $endpoint,
                     'status' => ContextualFeedbackSeverity::WARNING,
                 ];
                 $missingModelConfigurations++;
             } else {
-                $modelParams = (array)$models['llm']['params'];
+                $modelParams = (array)$models['language-models']['params'];
                 $configuredModels[] = [
                     'baseUrl' => $endpoint,
                     'status' => ContextualFeedbackSeverity::OK,
-                    'class' => $models['llm']['class'] ?? '',
+                    'class' => $models['language-models']['class'] ?? '',
                     'modelBaseUrl' => $modelParams['baseUrl'] ?? '',
                     'modelName' => $modelParams['modelName'] ?? '',
                 ];
