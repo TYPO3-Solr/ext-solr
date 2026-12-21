@@ -59,7 +59,7 @@ class SolrFacetMaskAndCombineEnhancer extends AbstractEnhancer implements Routin
         $defaultPageRoute = $collection->get('default');
         $variant = $this->getVariant($defaultPageRoute, $this->configuration);
         $collection->add(
-            'enhancer_' . $this->namespace . spl_object_hash($variant),
+            'enhancer_' . $this->namespace . spl_object_id($variant),
             $variant,
         );
     }
@@ -115,7 +115,7 @@ class SolrFacetMaskAndCombineEnhancer extends AbstractEnhancer implements Routin
             return;
         }
 
-        $collection->add('enhancer_' . $this->namespace . spl_object_hash($variant), $variant);
+        $collection->add('enhancer_' . $this->namespace . spl_object_id($variant), $variant);
     }
 
     /**
