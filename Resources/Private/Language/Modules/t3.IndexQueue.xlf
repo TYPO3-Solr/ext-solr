@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff version="2.0" xmlns="urn:oasis:names:tc:xliff:document:2.0" srcLang="en" trgLang="t3">
+  <file id="f1">
+    <unit id="title">
+      <segment state="initial">
+        <source>Index Queue</source>
+        <target>crwdns423675:0crwdne423675:0</target>
+      </segment>
+    </unit>
+    <unit id="short_description">
+      <segment state="initial">
+        <source>Allows to check the status of the index queue</source>
+        <target>crwdns423677:0crwdne423677:0</target>
+      </segment>
+    </unit>
+    <unit id="description">
+      <segment state="initial">
+        <source>This module allows you to check the state of the index queue and reQueue items.</source>
+        <target>crwdns423679:0crwdne423679:0</target>
+      </segment>
+    </unit>
+  </file>
+</xliff>
