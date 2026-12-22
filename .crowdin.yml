@@ -1,0 +1,13 @@
+# Keeps the paths of the files in Crowdin as they were with the former GitHub integration
+preserve_hierarchy: true
+files:
+  -
+    source: /Resources/Private/Language/locallang*.xlf
+    translation: /Resources/Private/Language/%two_letters_code%.%original_file_name%
+  -
+    # Labels of the backend modules (XLIFF 2.0), e.g. Modules/Info.xlf
+    source: /Resources/Private/Language/Modules/*.xlf
+    translation: /Resources/Private/Language/Modules/%two_letters_code%.%original_file_name%
+    # The translated files live in the same folder, e.g. Modules/de.Info.xlf
+    ignore:
+      - /Resources/Private/Language/Modules/??.*.xlf

@@ -10,13 +10,13 @@
     <unit id="short_description">
       <segment state="final">
         <source>Allows to check the status of the index queue</source>
-        <target>Allows to check the status of the index queue</target>
+        <target>Erlaubt den Status der Index-Warteschlange zu überprüfen</target>
       </segment>
     </unit>
     <unit id="description">
       <segment state="final">
         <source>This module allows you to check the state of the index queue and reQueue items.</source>
-        <target>This module allows you to check the state of the index queue and reQueue items.</target>
+        <target>Mit diesem Modul kannst du den Zustand der Index-Warteschlange überprüfen und Elemente erneut in die Warteschlange einstellen.</target>
       </segment>
     </unit>
   </file>

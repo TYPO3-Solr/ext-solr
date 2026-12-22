@@ -261,7 +261,7 @@ class Page extends AbstractInitializer
 
         $mountIdentifier = $this->getMountPointIdentifier($mountProperties);
         $initializationQuery = 'INSERT INTO tx_solr_indexqueue_item (root, item_type, item_uid, item_pid, indexing_configuration, indexing_priority, changed, has_indexing_properties, pages_mountidentifier, errors) '
-            . $this->buildSelectStatement() . ', 1, ' . $connection->quote($mountIdentifier) . ',""'
+            . $this->buildSelectStatement() . ', 1, ' . $connection->quote($mountIdentifier) . ", '' "
             . 'FROM pages '
             . 'WHERE '
             . 'uid IN(' . implode(',', $mountedPagesThatNeedToBeAdded) . ') '

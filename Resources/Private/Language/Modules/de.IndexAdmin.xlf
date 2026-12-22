@@ -4,19 +4,19 @@
     <unit id="title">
       <segment state="final">
         <source>Index Administration</source>
-        <target>Index Administration</target>
+        <target>Indexverwaltung</target>
       </segment>
     </unit>
     <unit id="short_description">
       <segment state="final">
         <source>Administrate your solr system</source>
-        <target>Administrate your solr system</target>
+        <target>Dein Solr-System verwalten</target>
       </segment>
     </unit>
     <unit id="description">
       <segment state="final">
         <source>This module allows you to do admin operations on the index (e.g. clear the index queue or clean the solr server).</source>
-        <target>This module allows you to do admin operations on the index (e.g. clear the index queue or clean the solr server).</target>
+        <target>Dieses Modul erlaubt es dir, Admin-Arbeiten am Index durchzuführen (z.B. die Index-Warteschlange zu löschen oder den Solr-Server zu bereinigen).</target>
       </segment>
     </unit>
   </file>

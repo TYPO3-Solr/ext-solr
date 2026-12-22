@@ -582,6 +582,45 @@ Afterwards you could render the TypoScript path "lib.searchbox" with several way
 
 By adding the snippet to a generic tempate you could render the searchbox on every page.
 
+|
+
+Suggestions or the Ajaxify example do not work on a site with the PageTypeSuffix route enhancer. What's wrong?
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The suggest feature requests the page type `7384`, the Ajaxify example the page type `7383`. If your site configuration uses
+the `PageTypeSuffix` route enhancer, these page types need an entry in its `map`, otherwise TYPO3 cannot build or resolve
+their URLs:
+
+..  code-block:: yaml
+
+    routeEnhancers:
+      PageTypeSuffix:
+        type: PageType
+        map:
+          suggest.json: 7384
+          solr-ajax/: 7383
+
+Without the `PageTypeSuffix` route enhancer nothing needs to be configured; the URLs then use the `type` parameter.
+
+|
+
+Which fields are indexed for a page?
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Every page document gets these fields by default:
+
+* **Identification:** `id`, `site`, `siteHash`, `domain`, `appKey` (`EXT:solr`), `type` (`pages`), `uid`, `pid`,
+  `typeNum`, `variantId`, `typo3Context`
+* **From the page record:** `subTitle` (`subtitle`), `navTitle` (`nav_title`), `author`, `description`, `abstract`,
+  `keywords`, `created` (`crdate`), `changed` (`SYS_LASTCHANGED`) and `endtime`, if the page has one
+* **From the rendered page:** `title` (the page title of the rendered page), `content` (the text between the search
+  markers, see :ref:`started-search-markers`) and the text of headings and inline markup in `tagsH1`, `tagsH2H3`,
+  `tagsH4H5H6` and `tagsInline`
+* **Computed:** `url`, `rootline` and `access`
+
+Additional fields can be mapped with `plugin.tx_solr.index.queue.pages.fields`. The default TypoScript adds
+`sortSubTitle_stringS`, for example.
+
 How can I index protected pages (htaccess protection)?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 

@@ -11,6 +11,6 @@
 /.styleci.yml export-ignore
 /composer.lock export-ignore
 /CONTRIBUTING.md export-ignore
-/crowdin.yml export-ignore
+/.crowdin.yml export-ignore
 /PULL_REQUEST_TEMPLATE.md export-ignore
 /SECURITY.md export-ignore

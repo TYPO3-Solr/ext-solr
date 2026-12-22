@@ -19,12 +19,6 @@ tx_solr_ajaxPage {
 		vendorName = ApacheSolrForTypo3
 		controller = Search
 		action = results
-		switchableControllerActions {
-			Search {
-				1 = results
-				2 = form
-			}
-		}
 		view < plugin.tx_solr.view
 		persistence < plugin.tx_solr.persistence
 		settings < plugin.tx_solr.settings

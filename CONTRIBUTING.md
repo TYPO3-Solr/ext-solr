@@ -275,6 +275,17 @@ typo3DatabaseName=$TYPO3_DATABASE_NAME typo3DatabaseHost=$TYPO3_DATABASE_HOST \
 
 Make sure that the test suite is running, before you do a pull request.
 
+The integration tests run in parallel with paratest, one Solr core set per
+process. A Solr container started with `PARATEST=on` creates these cores on
+startup, one set per CPU it sees (or `PARATEST_NUM_WORKERS`). Paratest starts
+one process per CPU of the host. With Docker Desktop the container often sees
+fewer CPUs than the host, so align both numbers:
+
+```bash
+docker run ... -e PARATEST=on -e PARATEST_NUM_WORKERS=8 ...
+composer tests:integration -- --processes=8
+```
+
 As alternative for a local run you can use our Docker test setup to run the tests
 
 ```bash

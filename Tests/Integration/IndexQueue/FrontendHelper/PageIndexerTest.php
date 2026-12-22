@@ -64,6 +64,36 @@ final class PageIndexerTest extends IntegrationTestBase
     }
 
     #[Test]
+    public function nonCacheableContentObjectsAreIndexed(): void
+    {
+        // The page indexer renders the page in a frontend sub-request and takes the content from
+        // the finished response, after TYPO3 has rendered the *_INT objects (#1516).
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/can_index_into_solr.csv');
+        $this->addSimpleFrontendRenderingToTypoScriptRendering(
+            1,
+            /* @lang TYPO3_TypoScript */
+            '
+            page.15 = TEXT
+            page.15.value = <!--TYPO3SEARCH_begin-->
+            page.20 = TEXT
+            page.20.value = <p>cacheablecontentmarker</p>
+            page.30 = COA_INT
+            page.30.10 = TEXT
+            page.30.10.value = <p>noncacheablecontentmarker</p>
+            page.40 = TEXT
+            page.40.value = <!--TYPO3SEARCH_end-->
+            ',
+        );
+
+        $this->indexQueuedPage();
+        $this->waitToBeVisibleInSolr();
+
+        $solrContent = file_get_contents($this->getSolrCoreUrl('core_en') . '/select?q=*:*&fl=content');
+        self::assertStringContainsString('cacheablecontentmarker', $solrContent, 'Cacheable content is not indexed');
+        self::assertStringContainsString('noncacheablecontentmarker', $solrContent, 'COA_INT content is not indexed');
+    }
+
+    #[Test]
     public function canIndexPageWithCustomPageTypeIntoSolr(): void
     {
         $this->importCSVDataSet(__DIR__ . '/Fixtures/can_index_custom_pagetype_into_solr.csv');
