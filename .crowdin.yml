@@ -1,3 +1,5 @@
+# Keeps the paths of the files in Crowdin as they were with the former GitHub integration
+preserve_hierarchy: true
 files:
   -
     source: /Resources/Private/Language/locallang*.xlf
