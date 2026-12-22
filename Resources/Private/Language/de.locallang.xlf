@@ -214,21 +214,15 @@
       <trans-unit id="pagebrowser_last" xml:space="preserve" approved="yes">
 				<source>Last</source>
 			<target state="final">Letzte</target></trans-unit>
-      <trans-unit id="daterange_start" xml:space="preserve">
-				<source>start date</source>
-			<target state="final">Startdatum</target></trans-unit>
-      <trans-unit id="daterange_end" xml:space="preserve">
-				<source>end date</source>
-			<target state="final">Enddatum</target></trans-unit>
-      <trans-unit id="daterange_start_validation" xml:space="preserve">
-				<source>Bitte wählen Sie ein Startdatum zwischen ###MIN### und ###MAX###</source>
-			<target state="final">Enddatum</target></trans-unit>
-      <trans-unit id="daterange_end_validation" xml:space="preserve">
-				<source>Bitte wählen Sie ein Enddatum zwischen ###MIN### und ###MAX###</source>
-			<target state="final">Enddatum</target></trans-unit>
       <trans-unit id="suggest_header" xml:space="preserve" approved="yes">
 				<source>Top Results</source>
 			<target state="final">Top Treffer</target></trans-unit>
+      <trans-unit id="daterange_start_validation" xml:space="preserve" approved="yes">
+				<source>Please choose a start date between ###MIN### and ###MAX###</source>
+			<target state="final">Enddatum</target></trans-unit>
+      <trans-unit id="daterange_end_validation" xml:space="preserve" approved="yes">
+				<source>Please choose an end date between ###MIN### and ###MAX###</source>
+			<target state="final">Enddatum</target></trans-unit>
       <!-- From locallang.xlf -->
       <trans-unit id="solr.backend.index_queue_module.description" xml:space="preserve" approved="yes">
 				<source>The Index Queue manages content indexing. Content enters the Index Queue by initialization below or when new content is created based on configuration. Items in the Index Queue are indexed newest changes first until all items in the queue have been indexed.</source>
