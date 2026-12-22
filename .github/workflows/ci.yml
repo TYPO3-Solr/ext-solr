@@ -8,6 +8,8 @@ on:
       - "**"
   pull_request:
     branches: [ main, release-14.0.x, release-13.2.x, release-13.1.x, release-12.1.x, release-11.6.x, release-11.2.x, task/*_compatibility, security/* ]
+  merge_group:
+    types: [ checks_requested ]
   workflow_dispatch:
     inputs:
       purpose:
@@ -49,14 +51,49 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
       -
         name: Checkout current state of Branch
-        if: ${{ github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+        if: ${{ github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' }}
         uses: actions/checkout@v6
       # End: Workaround for issue with actions/checkout...
       -
         name: Collect build matrix
         id: collect_build_matrix
+        # Without a merge queue every run tests the full matrix.
+        # With the merge queue (repository variable MERGE_QUEUE_ENABLED=true) for main and release-13.2.x:
+        #   pull_request:      one job, lowest PHP with stable TYPO3, incl. static analysis
+        #   merge_group:       full matrix without the -dev jobs, tested before every merge
+        #   push:              the -dev job only, the queue merges exactly the tested commit
+        #   workflow_dispatch: full matrix without the -dev jobs plus one -dev job (nightly run)
+        # Tags always test the full matrix.
+        env:
+          # Target branch: base_ref for pull requests, merge_group.base_ref (refs/heads/...) in the queue, else the pushed branch.
+          TARGET_BRANCH: ${{ github.base_ref || github.event.merge_group.base_ref || github.ref_name }}
+          QUEUE_VARIABLE: ${{ vars.MERGE_QUEUE_ENABLED }}
+          EVENT_NAME: ${{ github.event_name }}
+          IS_TAG: ${{ startsWith(github.ref, 'refs/tags/') }}
         run: |
           export matrix=$(cat .github/workflows/ci-matrix.json | jq --raw-output .\"${{ env.BRANCH_NAME }}\")
+          if [[ "$QUEUE_VARIABLE" == 'true' && "${TARGET_BRANCH#refs/heads/}" == "$BRANCH_NAME" && "$IS_TAG" != 'true' ]]; then
+            case "$EVENT_NAME" in
+              pull_request) MATRIX_MODE='single-stable' ;;
+              merge_group) MATRIX_MODE='stable' ;;
+              push) MATRIX_MODE='single-dev' ;;
+              workflow_dispatch) MATRIX_MODE='stable+single-dev' ;;
+              *) MATRIX_MODE='full' ;;
+            esac
+            matrix=$(echo "$matrix" | jq --compact-output --arg mode "$MATRIX_MODE" '
+              ([.TYPO3[] | select(contains("-dev") | not)] | first) as $stable
+              | ([.TYPO3[] | select(contains("-dev"))] | first) as $dev
+              | (.PHP | first) as $php
+              | (.OS | first) as $os
+              | if $mode == "single-stable" then {OS: [$os], PHP: [$php], TYPO3: [$stable]}
+                elif $mode == "single-dev" then {OS: [$os], PHP: [$php], TYPO3: [$dev]}
+                elif $mode == "stable" then .TYPO3 = [.TYPO3[] | select(contains("-dev") | not)]
+                elif $mode == "stable+single-dev" then
+                  .TYPO3 = [.TYPO3[] | select(contains("-dev") | not)]
+                  | .include = ((.include // []) + [{OS: $os, PHP: $php, TYPO3: $dev}])
+                else . end')
+            echo "Merge queue is enabled, matrix mode: $MATRIX_MODE"
+          fi
           echo "Base ref is $GITHUB_BASE_REF"
           echo "BRANCH_NAME="$BRANCH_NAME
           echo -e "matrix : "
@@ -108,7 +145,7 @@ jobs:
           fetch-depth: 2
           ref: ${{ github.event.pull_request.head.sha }}
       - name: Checkout current state of Branch
-        if: ${{ github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+        if: ${{ github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' }}
         uses: actions/checkout@v6
         with:
           fetch-depth: 2
@@ -147,7 +184,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
       -
         name: Checkout current state of Branch
-        if: ${{ github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+        if: ${{ github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group' }}
         uses: actions/checkout@v6
         with:
           fetch-depth: 2
@@ -257,11 +294,24 @@ jobs:
             ${{ env.CI_BUILD_DIRECTORY }}/data-mysql \
             ${{ env.CI_BUILD_DIRECTORY }}/data-solr
 
+  # Required status check for the merge queue: reports for pull_request and merge_group runs alike.
+  ci-result:
+    name: CI result
+    needs: [ ci_bootstrapping, test_documentation, tests ]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      -
+        name: Fail if a required job failed or was cancelled
+        if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: exit 1
+
   publish-docker-hub:
     name: Publish docker-image to docker-hub
     needs: tests
+    # Not for merge_group runs: their ref is refs/heads/gh-readonly-queue/..., the image is published after the merge.
     if: |
-      (
+      github.event_name != 'merge_group' && (
         github.ref == 'refs/heads/main' ||
         startsWith(github.ref, 'refs/heads/release-') ||
         startsWith(github.ref, 'refs/tags/')
