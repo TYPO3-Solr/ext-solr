@@ -223,7 +223,11 @@ class PagesRepository extends AbstractRepository
                     $queryBuilder->expr()->eq('no_search_sub_entries', $queryBuilder->createNamedParameter(1, ParameterType::INTEGER)),
                 )->executeQuery();
             while (($pageRow = $noSearchSubEntriesEnabledPagesStatement->fetchAssociative()) !== false) {
-                $pageIds = array_merge($pageIds, $this->findAllSubPageIdsByRootPage((int)$pageRow['uid']));
+                $markedPageId = (int)$pageRow['uid'];
+                // The option excludes the subpages, not the marked page itself (#3868); the page is only
+                // excluded if it lies below another marked page.
+                $subPageIds = array_diff($this->findAllSubPageIdsByRootPage($markedPageId), [$markedPageId]);
+                $pageIds = array_merge($pageIds, $subPageIds);
             }
         } catch (Throwable) {
             return [];
