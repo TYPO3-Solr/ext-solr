@@ -16,6 +16,27 @@
       <!-- From ModuleReports/locallang.xlf //-->
       <!-- From ModuleScheduler/locallang.xlf //-->
       <!-- From PluginResults|PluginSearch|PluginFrequentSearches/locallang.xlf -->
+      <trans-unit id="results_range" xml:space="preserve" approved="yes">
+				<source>Displaying results @resultsFrom to @resultsTo of @resultsTotal.</source>
+			<target state="final">Affiche les résultats de @resultsFrom à @resultsTo sur @resultsTotal.</target></trans-unit>
+      <trans-unit id="results_found" xml:space="preserve" approved="yes">
+				<source>Found @resultsTotal results in @resultsTime milliseconds.</source>
+			<target state="final">@resultsTotal résultats ont été trouvés en @resultsTime millisecondes.</target></trans-unit>
+      <trans-unit id="results_found.singular" xml:space="preserve" approved="yes">
+				<source>Found 1 result in @resultsTime milliseconds.</source>
+			<target state="final">1 résultat a été trouvé en @resultsTime millisecondes.</target></trans-unit>
+      <trans-unit id="results_searched_for" xml:space="preserve" approved="yes">
+				<source>Searched for &quot;@searchWord&quot;.</source>
+			<target state="final">Recherche de "@searchWord".</target></trans-unit>
+      <trans-unit id="no_results_nothing_found" xml:space="preserve" approved="yes">
+				<source>Nothing found for &quot;@searchWord&quot;.</source>
+			<target state="final">Rien trouvé pour "@searchWord".</target></trans-unit>
+      <trans-unit id="no_results_showing_results_suggestion" xml:space="preserve" approved="yes">
+				<source>Showing results for &quot;@suggestedWord&quot;.</source>
+			<target state="final">Affichage des résultats pour "@suggestedWord".</target></trans-unit>
+      <trans-unit id="no_results_search_for_original" xml:space="preserve" approved="yes">
+				<source>Search instead for &quot;@searchWord&quot;.</source>
+			<target state="final">Chercher "@searchWord" à la place.</target></trans-unit>
       <!-- From locallang.xlf -->
       <!-- From locallang_db.xlf -->
     </body>
