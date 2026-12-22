@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff version="2.0" xmlns="urn:oasis:names:tc:xliff:document:2.0" srcLang="en" trgLang="t3">
+  <file id="f1">
+    <unit id="title">
+      <segment state="initial">
+        <source>Core Optimization</source>
+        <target>crwdns423663:0crwdne423663:0</target>
+      </segment>
+    </unit>
+    <unit id="short_description">
+      <segment state="initial">
+        <source>Maintain synonyms and stopwords</source>
+        <target>crwdns423665:0crwdne423665:0</target>
+      </segment>
+    </unit>
+    <unit id="description">
+      <segment state="initial">
+        <source>This module allows you to optimize the cores, you can maintain synonyms and stopwords to improve the search results.</source>
+        <target>crwdns423667:0crwdne423667:0</target>
+      </segment>
+    </unit>
+  </file>
+</xliff>
