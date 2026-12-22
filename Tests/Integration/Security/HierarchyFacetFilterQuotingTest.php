@@ -182,7 +182,7 @@ class HierarchyFacetFilterQuotingTest extends IntegrationTestBase
         );
 
         $response = $this->executeSearchWithHierarchyFilter(
-            '/x" OR _query_:"{!join fromIndex=core_de from=type to=type}title:markerforeign*" OR rootline:"/',
+            '/x" OR _query_:"{!join fromIndex=' . $this->resolveCoreName('core_de') . ' from=type to=type}title:markerforeign*" OR rootline:"/',
         );
 
         $this->assertResponseContainsNoDocuments(
@@ -216,7 +216,7 @@ class HierarchyFacetFilterQuotingTest extends IntegrationTestBase
     protected function countDocumentsWithTitle(string $coreName, string $title): int
     {
         $response = file_get_contents(
-            $this->getSolrConnectionUriAuthority() . '/solr/' . $coreName . '/select?rows=0&wt=json&q=' . rawurlencode('title:"' . $title . '"'),
+            $this->getSolrCoreUrl($coreName) . '/select?rows=0&wt=json&q=' . rawurlencode('title:"' . $title . '"'),
         );
         return (int)(json_decode((string)$response, true)['response']['numFound'] ?? -1);
     }

@@ -258,8 +258,10 @@ class AdditionalFiltersQuerySyntaxTest extends IntegrationTestBase
             $this->countDocumentsWithTitle('core_en', 'SiteOneTranslatedDoc'),
             'Precondition failed: the title of the German translation is also in core_en.',
         );
-        $otherCore = $this->titlesIn($this->search(['tx_solr[q]' => '*', 'tx_solr[additionalFilters][x]' => '{!join fromIndex=core_de from=type to=type}title:siteonetranslated*']));
-        $noMatch = $this->titlesIn($this->search(['tx_solr[q]' => '*', 'tx_solr[additionalFilters][x]' => '{!join fromIndex=core_de from=type to=type}title:nomatch*']));
+        $core = $this->resolveCoreName('core_de');
+
+        $otherCore = $this->titlesIn($this->search(['tx_solr[q]' => '*', 'tx_solr[additionalFilters][x]' => '{!join fromIndex=' . $core . ' from=type to=type}title:siteonetranslated*']));
+        $noMatch = $this->titlesIn($this->search(['tx_solr[q]' => '*', 'tx_solr[additionalFilters][x]' => '{!join fromIndex=' . $core . ' from=type to=type}title:nomatch*']));
 
         self::assertSame($noMatch, $otherCore, 'The result depends on whether a document of another core matches.');
     }
@@ -294,7 +296,7 @@ class AdditionalFiltersQuerySyntaxTest extends IntegrationTestBase
     protected function countDocumentsWithTitle(string $coreName, string $title): int
     {
         $response = file_get_contents(
-            $this->getSolrConnectionUriAuthority() . '/solr/' . $coreName . '/select?rows=0&wt=json&q=' . rawurlencode('title:"' . $title . '"'),
+            $this->getSolrCoreUrl($coreName) . '/select?rows=0&wt=json&q=' . rawurlencode('title:"' . $title . '"'),
         );
         return (int)(json_decode((string)$response, true)['response']['numFound'] ?? -1);
     }
