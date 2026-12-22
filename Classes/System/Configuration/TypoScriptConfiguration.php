@@ -1469,9 +1469,16 @@ class TypoScriptConfiguration
      * Returns the wrap for the faceting show all link
      *
      * plugin.tx_solr.search.faceting.showAllLink.wrap
+     *
+     * @deprecated since 14.1, will be removed in 15.0. The setting is not used by EXT:solr.
      */
     public function getSearchFacetingShowAllLinkWrap(string $defaultIfEmpty = ''): string
     {
+        trigger_error(
+            'The method TypoScriptConfiguration::getSearchFacetingShowAllLinkWrap() is deprecated and will be removed in version 15.0. ' .
+            'The setting plugin.tx_solr.search.faceting.showAllLink.wrap is not used by EXT:solr.',
+            E_USER_DEPRECATED,
+        );
         return (string)$this->getValueByPathOrDefaultValue('plugin.tx_solr.search.faceting.showAllLink.wrap', $defaultIfEmpty);
     }
 
