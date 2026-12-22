@@ -156,8 +156,8 @@ class DetailActionAccessBypassTest extends IntegrationTestBase
     protected function fetchSolrDocumentIdByTitle(string $title): string
     {
         $url = sprintf(
-            '%s/solr/core_en/select?q=*:*&fl=id&wt=json&fq=%s',
-            $this->getSolrConnectionUriAuthority(),
+            '%s/select?q=*:*&fl=id&wt=json&fq=%s',
+            $this->getSolrCoreUrl('core_en'),
             urlencode('title:"' . $title . '"'),
         );
         $body = file_get_contents($url);

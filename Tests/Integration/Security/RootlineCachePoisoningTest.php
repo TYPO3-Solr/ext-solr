@@ -150,7 +150,7 @@ class RootlineCachePoisoningTest extends IntegrationTestBase
         $this->indexPages([5], 1);
 
         $solrContent = (string)file_get_contents(
-            $this->getSolrConnectionUriAuthority() . '/solr/core_en/select?q=*:*',
+            $this->getSolrCoreUrl('core_en') . '/select?q=*:*',
         );
         self::assertStringContainsString(
             'ROOTLINE_POISON_CHILD_MARKER_STU567',
