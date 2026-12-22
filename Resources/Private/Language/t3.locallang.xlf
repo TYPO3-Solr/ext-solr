@@ -1,0 +1,383 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<xliff version="1.0">
+  <file source-language="en" datatype="plaintext" original="messages" date="2015-03-30T11:42:09Z" target-language="t3">
+    <header>
+      <generator>LFEditor</generator>
+    </header>
+    <body>
+      <!-- Index Administration -->
+      <trans-unit id="solr.backend.index_administration.description" xml:space="preserve">
+				<source>The Index Administration Module is responsible for emptying the cores(deleting documents) on Solr Server and index queues in TYPO3 CMS. </source>
+			<target>crwdns337194:0crwdne337194:0</target></trans-unit>
+      <trans-unit id="solr.backend.index_administration.index_emptied_all" xml:space="preserve">
+				<source>Index emptied for Site "%s" (%s).</source>
+			<target>crwdns337196:0%scrwdnd337196:0%scrwdne337196:0</target></trans-unit>
+      <trans-unit id="solr.backend.index_administration.success.queue_emptied" xml:space="preserve">
+				<source>Index Queue emptied for Site "%s".</source>
+			<target>crwdns337198:0%scrwdne337198:0</target></trans-unit>
+      <trans-unit id="solr.backend.index_administration.error.on_empty_index" xml:space="preserve">
+				<source>An error occurred while trying to delete documents from the index: %s</source>
+			<target>crwdns337200:0%scrwdne337200:0</target></trans-unit>
+      <!-- End: Index Maintenance -->
+      <!-- From Backend/locallang.xlf //-->
+      <trans-unit id="module_indexinspector" xml:space="preserve">
+				<source>Search Index Inspector</source>
+			<target>crwdns337202:0crwdne337202:0</target></trans-unit>
+      <trans-unit id="plugin_results" xml:space="preserve">
+				<source>Search</source>
+			<target>crwdns337204:0crwdne337204:0</target></trans-unit>
+      <trans-unit id="plugin_results_description" xml:space="preserve">
+				<source>A search form and results list.</source>
+			<target>crwdns337206:0crwdne337206:0</target></trans-unit>
+      <!-- Backend Components -->
+      <!-- SiteSelector -->
+      <trans-unit id="siteselector_switched_successfully" xml:space="preserve">
+				<source>Successfully switched to Site "%s".</source>
+			<target>crwdns337208:0%scrwdne337208:0</target></trans-unit>
+      <trans-unit id="siteselector_switched_to_first_available_site" xml:space="preserve">
+				<source>The previously selected Site "%s" does not exist or the indexing for that Site was disabled. Switched to "%s", which was the first available one.</source>
+			<target>crwdns337210:0%scrwdnd337210:0%scrwdne337210:0</target></trans-unit>
+      <trans-unit id="siteselector_site_does_not_exist_anymore" xml:space="preserve">
+				<source>Couldn't switch to the Site "%s". This site does not exist anymore or the indexing for that Site was disabled. Switched to the first available Site "%s".</source>
+			<target>crwdns337212:0%scrwdnd337212:0%scrwdne337212:0</target></trans-unit>
+      <!-- CoreSelector -->
+      <trans-unit id="coreselector_switched_to_default_core" xml:space="preserve">
+				<source>The previously selected core "%s" is not available in "%s" site, therefore switched to default core "%s".</source>
+			<target>crwdns337214:0%scrwdnd337214:0%scrwdnd337214:0%scrwdne337214:0</target></trans-unit>
+      <trans-unit id="coreselector_switched_successfully" xml:space="preserve">
+				<source>Successfully switched to core "%s".</source>
+			<target>crwdns337216:0%scrwdne337216:0</target></trans-unit>
+      <!-- End: Backend Components -->
+      <!-- From ModuleAdministration/locallang.xlf //-->
+      <trans-unit id="mlang_labels_tablabel" xml:space="preserve">
+				<source>Apache Solr Search Administration</source>
+			<target>crwdns337218:0crwdne337218:0</target></trans-unit>
+      <trans-unit id="mlang_labels_tabdescr" xml:space="preserve">
+				<source>Allows you to manage Apache Solr from TYPO3.&lt;br /&gt;&lt;em&gt;Access for 'admin' users only!&lt;/em&gt;</source>
+			<target>crwdns337220:0crwdne337220:0</target></trans-unit>
+      <trans-unit id="mlang_tabs_tab" xml:space="preserve">
+				<source>Search</source>
+			<target>crwdns337222:0crwdne337222:0</target></trans-unit>
+      <!-- From ModuleReports/locallang.xlf //-->
+      <trans-unit id="index_title" xml:space="preserve">
+				<source>Apache Solr Index</source>
+			<target>crwdns337224:0crwdne337224:0</target></trans-unit>
+      <trans-unit id="index_description" xml:space="preserve">
+				<source>View the number of documents and fields in your index</source>
+			<target>crwdns337226:0crwdne337226:0</target></trans-unit>
+      <trans-unit id="statistics_title" xml:space="preserve">
+				<source>Apache Solr Statistics</source>
+			<target>crwdns337228:0crwdne337228:0</target></trans-unit>
+      <trans-unit id="statistics_description" xml:space="preserve">
+				<source>Provides several Solr usage statistics</source>
+			<target>crwdns337230:0crwdne337230:0</target></trans-unit>
+      <!-- From ModuleScheduler/locallang.xlf //-->
+      <trans-unit id="optimizeindex_title" xml:space="preserve">
+				<source>Optimize index of a site</source>
+			<target>crwdns337232:0crwdne337232:0</target></trans-unit>
+      <trans-unit id="optimizeindex_description" xml:space="preserve">
+				<source>Optimizes the index of a site.</source>
+			<target>crwdns337234:0crwdne337234:0</target></trans-unit>
+      <trans-unit id="reindex_title" xml:space="preserve">
+				<source>Force Re-Indexing of a site</source>
+			<target>crwdns337236:0crwdne337236:0</target></trans-unit>
+      <trans-unit id="reindex_description" xml:space="preserve">
+				<source>Purges the Solr Index and initializes the Index Queue of a site.</source>
+			<target>crwdns337238:0crwdne337238:0</target></trans-unit>
+      <trans-unit id="indexqueueworker_title" xml:space="preserve">
+				<source>Index Queue Worker</source>
+			<target>crwdns337240:0crwdne337240:0</target></trans-unit>
+      <trans-unit id="indexqueueworker_description" xml:space="preserve">
+				<source>Processes the items in the Index Queue and sends them to Solr.</source>
+			<target>crwdns337242:0crwdne337242:0</target></trans-unit>
+      <trans-unit id="indexqueueworker_field_documentsToIndexLimit" xml:space="preserve">
+				<source>Number of documents to index</source>
+			<target>crwdns337244:0crwdne337244:0</target></trans-unit>
+      <trans-unit id="field_host" xml:space="preserve">
+				<source>Solr Host</source>
+			<target>crwdns337248:0crwdne337248:0</target></trans-unit>
+      <trans-unit id="field_port" xml:space="preserve">
+				<source>Solr Port</source>
+			<target>crwdns337250:0crwdne337250:0</target></trans-unit>
+      <trans-unit id="field_path" xml:space="preserve">
+				<source>Solr Path</source>
+			<target>crwdns337252:0crwdne337252:0</target></trans-unit>
+      <trans-unit id="field_server" xml:space="preserve">
+				<source>Solr Server</source>
+			<target>crwdns337254:0crwdne337254:0</target></trans-unit>
+      <trans-unit id="field_site" xml:space="preserve">
+				<source>Site</source>
+			<target>crwdns337256:0crwdne337256:0</target></trans-unit>
+      <trans-unit id="field_cores" xml:space="preserve">
+				<source>Cores to optimize index for</source>
+			<target>crwdns337258:0crwdne337258:0</target></trans-unit>
+      <trans-unit id="tasks.validate.selectSiteFirst" xml:space="preserve">
+				<source>Please select a site first.</source>
+			<target>crwdns337260:0crwdne337260:0</target></trans-unit>
+      <trans-unit id="tasks.validate.invalidCores" xml:space="preserve">
+				<source>No cores have been selected.</source>
+			<target>crwdns337262:0crwdne337262:0</target></trans-unit>
+      <!-- From PluginResults|PluginSearch|PluginFrequentSearches/locallang.xlf -->
+      <trans-unit id="searchUnavailable" xml:space="preserve">
+				<source>Search is currently not available.</source>
+			<target>crwdns337264:0crwdne337264:0</target></trans-unit>
+      <trans-unit id="searchFailed" xml:space="preserve">
+				<source>We're sorry. The request you tried to make could not be processed.</source>
+			<target>crwdns337266:0crwdne337266:0</target></trans-unit>
+      <trans-unit id="searchWord" xml:space="preserve">
+				<source>Search Term</source>
+			<target>crwdns337268:0crwdne337268:0</target></trans-unit>
+      <trans-unit id="didYouMean" xml:space="preserve">
+				<source>Did you mean</source>
+			<target>crwdns337270:0crwdne337270:0</target></trans-unit>
+      <trans-unit id="submit" xml:space="preserve">
+				<source>Search</source>
+			<target>crwdns337272:0crwdne337272:0</target></trans-unit>
+      <trans-unit id="sorting_sortBy" xml:space="preserve">
+				<source>Sort by</source>
+			<target>crwdns337274:0crwdne337274:0</target></trans-unit>
+      <trans-unit id="faceting_narrowSearch" xml:space="preserve">
+				<source>Narrow Search</source>
+			<target>crwdns337276:0crwdne337276:0</target></trans-unit>
+      <trans-unit id="faceting_resultsNarrowedBy" xml:space="preserve">
+				<source>Search narrowed by</source>
+			<target>crwdns337278:0crwdne337278:0</target></trans-unit>
+      <trans-unit id="faceting_showMore" xml:space="preserve">
+				<source>Show more</source>
+			<target>crwdns337280:0crwdne337280:0</target></trans-unit>
+      <trans-unit id="faceting_showFewer" xml:space="preserve">
+				<source>Show fewer</source>
+			<target>crwdns337282:0crwdne337282:0</target></trans-unit>
+      <trans-unit id="faceting_removeAllFilters" xml:space="preserve">
+				<source>Remove all filters</source>
+			<target>crwdns337284:0crwdne337284:0</target></trans-unit>
+      <trans-unit id="faceting_filter" xml:space="preserve">
+				<source>Filter</source>
+			<target>crwdns337286:0crwdne337286:0</target></trans-unit>
+      <trans-unit id="results_range" xml:space="preserve">
+				<source>Displaying results %s to %s of %s.</source>
+			<target>crwdns337288:0%scrwdnd337288:0%scrwdnd337288:0%scrwdne337288:0</target></trans-unit>
+      <trans-unit id="results_found" xml:space="preserve">
+				<source>Found %s results in %s milliseconds.</source>
+			<target>crwdns337290:0%scrwdnd337290:0%scrwdne337290:0</target></trans-unit>
+      <trans-unit id="results_found.singular" xml:space="preserve">
+				<source>Found 1 result in %s milliseconds.</source>
+			<target>crwdns337292:0%scrwdne337292:0</target></trans-unit>
+      <trans-unit id="results_searched_for" xml:space="preserve">
+				<source>Searched for &quot;%s&quot;.</source>
+			<target>crwdns337294:0%scrwdne337294:0</target></trans-unit>
+      <trans-unit id="no_results_nothing_found" xml:space="preserve">
+				<source>Nothing found for &quot;%s&quot;.</source>
+			<target>crwdns337296:0%scrwdne337296:0</target></trans-unit>
+      <trans-unit id="no_results_showing_results_suggestion" xml:space="preserve">
+				<source>Showing results for &quot;%s&quot;.</source>
+			<target>crwdns337298:0%scrwdne337298:0</target></trans-unit>
+      <trans-unit id="no_results_search_for_original" xml:space="preserve">
+				<source>Search instead for &quot;%s&quot;.</source>
+			<target>crwdns337300:0%scrwdne337300:0</target></trans-unit>
+      <trans-unit id="lastSearches" xml:space="preserve">
+				<source>Last searches</source>
+			<target>crwdns337302:0crwdne337302:0</target></trans-unit>
+      <trans-unit id="frequentSearches" xml:space="preserve">
+				<source>Frequent searches</source>
+			<target>crwdns337304:0crwdne337304:0</target></trans-unit>
+      <trans-unit id="relevance" xml:space="preserve">
+				<source>Relevance</source>
+			<target>crwdns337306:0crwdne337306:0</target></trans-unit>
+      <trans-unit id="sponsored" xml:space="preserve">
+				<source>Sponsored</source>
+			<target>crwdns337308:0crwdne337308:0</target></trans-unit>
+      <trans-unit id="file_mimetype" xml:space="preserve">
+				<source>File type</source>
+			<target>crwdns337310:0crwdne337310:0</target></trans-unit>
+      <trans-unit id="file_referenced" xml:space="preserve">
+				<source>Referenced at</source>
+			<target>crwdns337312:0crwdne337312:0</target></trans-unit>
+      <trans-unit id="results_per_page" xml:space="preserve">
+				<source>Results per page:</source>
+			<target>crwdns337314:0crwdne337314:0</target></trans-unit>
+      <trans-unit id="results_per_page_submit" xml:space="preserve">
+				<source>Show</source>
+			<target>crwdns423659:0crwdne423659:0</target></trans-unit>
+      <trans-unit id="error_errors" xml:space="preserve">
+				<source>We're sorry, there were some errors:</source>
+			<target>crwdns337316:0crwdne337316:0</target></trans-unit>
+      <trans-unit id="error_emptyQuery" xml:space="preserve">
+				<source>Please enter your search term in the box above.</source>
+			<target>crwdns337318:0crwdne337318:0</target></trans-unit>
+      <trans-unit id="pagebrowser_first" xml:space="preserve">
+				<source>First</source>
+			<target>crwdns337320:0crwdne337320:0</target></trans-unit>
+      <trans-unit id="pagebrowser_prev" xml:space="preserve">
+				<source>Previous</source>
+			<target>crwdns337322:0crwdne337322:0</target></trans-unit>
+      <trans-unit id="pagebrowser_next" xml:space="preserve">
+				<source>Next</source>
+			<target>crwdns337324:0crwdne337324:0</target></trans-unit>
+      <trans-unit id="pagebrowser_last" xml:space="preserve">
+				<source>Last</source>
+			<target>crwdns337326:0crwdne337326:0</target></trans-unit>
+      <trans-unit id="suggest_header" xml:space="preserve">
+				<source>Top Results</source>
+			<target>crwdns337328:0crwdne337328:0</target></trans-unit>
+      <trans-unit id="daterange_start" xml:space="preserve">
+				<source>start date</source>
+			<target>crwdns394476:0crwdne394476:0</target></trans-unit>
+      <trans-unit id="daterange_end" xml:space="preserve">
+				<source>end date</source>
+			<target>crwdns394478:0crwdne394478:0</target></trans-unit>
+      <trans-unit id="daterange_start_validation" xml:space="preserve">
+				<source>Please choose a start date between ###MIN### and ###MAX###</source>
+			<target>crwdns394480:0crwdne394480:0</target></trans-unit>
+      <trans-unit id="daterange_end_validation" xml:space="preserve">
+				<source>Please choose an end date between ###MIN### and ###MAX###</source>
+			<target>crwdns394482:0crwdne394482:0</target></trans-unit>
+      <!-- From locallang.xlf -->
+      <trans-unit id="solr.backend.index_queue_module.description" xml:space="preserve">
+				<source>The Index Queue manages content indexing. Content enters the Index Queue by initialization below or when new content is created based on configuration. Items in the Index Queue are indexed newest changes first until all items in the queue have been indexed.</source>
+			<target>crwdns337330:0crwdne337330:0</target></trans-unit>
+      <trans-unit id="solr.backend.index_queue_module.errors.reset_button" xml:space="preserve">
+				<source>Reset errors</source>
+			<target>crwdns337332:0crwdne337332:0</target></trans-unit>
+      <trans-unit id="solr.backend.index_queue_module.errors.headline" xml:space="preserve">
+				<source>Indexing Errors</source>
+			<target>crwdns337334:0crwdne337334:0</target></trans-unit>
+      <trans-unit id="solr.backend.index_queue_module.errors.id" xml:space="preserve">
+				<source>ID</source>
+			<target>crwdns337336:0crwdne337336:0</target></trans-unit>
+      <trans-unit id="solr.backend.index_queue_module.errors.item_type" xml:space="preserve">
+				<source>Item Type</source>
+			<target>crwdns337338:0crwdne337338:0</target></trans-unit>
+      <trans-unit id="solr.backend.index_queue_module.errors.item_uid" xml:space="preserve">
+				<source>Item UID</source>
+			<target>crwdns337340:0crwdne337340:0</target></trans-unit>
+      <trans-unit id="solr.backend.index_queue_module.errors.show_button" xml:space="preserve">
+				<source>Show error</source>
+			<target>crwdns337342:0crwdne337342:0</target></trans-unit>
+      <trans-unit id="solr.backend.index_queue_module.flashmessage.error.index_manual" xml:space="preserve">
+				<source>An error occurred while indexing manual from the backend.</source>
+			<target>crwdns337344:0crwdne337344:0</target></trans-unit>
+      <trans-unit id="solr.backend.index_queue_module.flashmessage.error.reset_errors" xml:space="preserve">
+				<source>An error occurred while resetting the error log in the index queue.</source>
+			<target>crwdns337346:0crwdne337346:0</target></trans-unit>
+      <trans-unit id="solr.backend.index_queue_module.flashmessage.error.single_item_not_requeued" xml:space="preserve">
+				<source>Single item was not requeued.</source>
+			<target>crwdns337348:0crwdne337348:0</target></trans-unit>
+      <trans-unit id="solr.backend.index_queue_module.flashmessage.initialize.no_selection" xml:space="preserve">
+				<source>No indexing configurations selected.</source>
+			<target>crwdns337350:0crwdne337350:0</target></trans-unit>
+      <trans-unit id="solr.backend.index_queue_module.flashmessage.initialize.success" xml:space="preserve">
+				<source>Initialized indexing configurations: %s</source>
+			<target>crwdns337352:0%scrwdne337352:0</target></trans-unit>
+      <trans-unit id="solr.backend.index_queue_module.flashmessage.initialize.title" xml:space="preserve">
+				<source>Index Queue initialized</source>
+			<target>crwdns337354:0crwdne337354:0</target></trans-unit>
+      <trans-unit id="solr.backend.index_queue_module.flashmessage.initialize_failure.title" xml:space="preserve">
+				<source>Error occured while initializing</source>
+			<target>crwdns337356:0crwdne337356:0</target></trans-unit>
+      <trans-unit id="solr.backend.index_queue_module.flashmessage.initialize_failure" xml:space="preserve">
+				<source>An error occurred while initializing the index queue: %1$s [%2$d]</source>
+			<target>crwdns337358:0%1$scrwdnd337358:0%2$dcrwdne337358:0</target></trans-unit>
+      <trans-unit id="solr.backend.index_queue_module.flashmessage.not_initialized.title" xml:space="preserve">
+				<source>Index Queue not initialized</source>
+			<target>crwdns337360:0crwdne337360:0</target></trans-unit>
+      <trans-unit id="solr.backend.index_queue_module.flashmessage.success.reset_errors" xml:space="preserve">
+				<source>All errors have been reset.</source>
+			<target>crwdns337362:0crwdne337362:0</target></trans-unit>
+      <trans-unit id="solr.backend.index_queue_module.flashmessage.success.index_manual" xml:space="preserve">
+				<source>Indexing from the backend was successfully finished.</source>
+			<target>crwdns337364:0crwdne337364:0</target></trans-unit>
+      <trans-unit id="solr.backend.index_queue_module.flashmessage.success.single_item_was_requeued" xml:space="preserve">
+				<source>Single item was successfully marked for reindexing.</source>
+			<target>crwdns337366:0crwdne337366:0</target></trans-unit>
+      <trans-unit id="solr.backend.index_queue_module.flashmessage.title" xml:space="preserve">
+				<source>Index Queue</source>
+			<target>crwdns337368:0crwdne337368:0</target></trans-unit>
+      <trans-unit id="solr.backend.index_queue_module.flashmessage.index_manual" xml:space="preserve">
+				<source>Manual Indexing</source>
+			<target>crwdns337370:0crwdne337370:0</target></trans-unit>
+      <trans-unit id="solr.backend.index_queue_module.help" xml:space="preserve">
+				<source>Initializing the Index Queue is the most complete way to force re-indexing, or to build the Index Queue for the first time. The Index Queue Worker scheduler task will then index the items listed in the Index Queue.</source>
+			<target>crwdns337372:0crwdne337372:0</target></trans-unit>
+      <trans-unit id="solr.backend.index_queue_module.status.errors" xml:space="preserve">
+				<source> Errors</source>
+			<target>crwdns337374:0crwdne337374:0</target></trans-unit>
+      <trans-unit id="solr.backend.index_queue_module.status.header" xml:space="preserve">
+				<source>Indexing Progress</source>
+			<target>crwdns337376:0crwdne337376:0</target></trans-unit>
+      <trans-unit id="solr.backend.index_queue_module.status.indexed" xml:space="preserve">
+				<source> Indexed</source>
+			<target>crwdns337378:0crwdne337378:0</target></trans-unit>
+      <trans-unit id="solr.backend.index_queue_module.status.pending" xml:space="preserve">
+				<source> Pending</source>
+			<target>crwdns337380:0crwdne337380:0</target></trans-unit>
+      <trans-unit id="solr.backend.index_queue_module.header_init" xml:space="preserve">
+				<source>Index Queue Initialization</source>
+			<target>crwdns337382:0crwdne337382:0</target></trans-unit>
+      <trans-unit id="solr.backend.index_queue_module.header_status" xml:space="preserve">
+				<source>Index Queue Status</source>
+			<target>crwdns337384:0crwdne337384:0</target></trans-unit>
+      <trans-unit id="solr.backend.index_queue_module.button.clear_index_queue" xml:space="preserve">
+				<source>Clear Index Queue</source>
+			<target>crwdns337386:0crwdne337386:0</target></trans-unit>
+      <trans-unit id="solr.backend.index_queue_module.back" xml:space="preserve">
+				<source>Go back</source>
+			<target>crwdns337388:0crwdne337388:0</target></trans-unit>
+      <trans-unit id="solr.backend.index_queue_module.flashmessage.error.no_queue_item_for_queue_error" xml:space="preserve">
+				<source>No valid queue item passed to show the error information!</source>
+			<target>crwdns337390:0crwdne337390:0</target></trans-unit>
+      <trans-unit id="solr.backend.index_queue_module.error_details" xml:space="preserve">
+				<source>Error details for queue item</source>
+			<target>crwdns337392:0crwdne337392:0</target></trans-unit>
+      <trans-unit id="solr.backend.index_queue_module.index_now" xml:space="preserve">
+				<source>Index now</source>
+			<target>crwdns337394:0crwdne337394:0</target></trans-unit>
+      <!-- From locallang_db.xlf -->
+      <trans-unit id="tt_content.CType_pi_frequentsearches" xml:space="preserve">
+				<source>Search: Frequent Searches</source>
+			<target>crwdns342038:0crwdne342038:0</target></trans-unit>
+      <trans-unit id="tt_content.CType_pi_results" xml:space="preserve">
+				<source>Search: Form, Result, Additional Components</source>
+			<target>crwdns342040:0crwdne342040:0</target></trans-unit>
+      <trans-unit id="tt_content.CType_pi_search" xml:space="preserve">
+				<source>Search: Form only</source>
+			<target>crwdns342042:0crwdne342042:0</target></trans-unit>
+      <trans-unit id="solr.backend.search_statistics_module.item_phrase" xml:space="preserve">
+				<source>Phrase</source>
+			<target>crwdns337402:0crwdne337402:0</target></trans-unit>
+      <trans-unit id="solr.backend.search_statistics_module.item_count" xml:space="preserve">
+				<source>Number of Queries</source>
+			<target>crwdns337404:0crwdne337404:0</target></trans-unit>
+      <trans-unit id="solr.backend.search_statistics_module.results" xml:space="preserve">
+				<source>Number of Results (Average)</source>
+			<target>crwdns337406:0crwdne337406:0</target></trans-unit>
+      <trans-unit id="solr.backend.search_statistics_module.percentage" xml:space="preserve">
+				<source>Percentage</source>
+			<target>crwdns337408:0crwdne337408:0</target></trans-unit>
+      <trans-unit id="solr.backend.search_statistics_module.no_records_found" xml:space="preserve">
+				<source>No records found. Did you enabled 'plugin.tx_solr.statistics = 1' in the typoscript configuration of your site?</source>
+			<target>crwdns337410:0crwdne337410:0</target></trans-unit>
+      <trans-unit id="solr.backend.search_statistics_module.top_search_phrases" xml:space="preserve">
+				<source>Top %d Search Phrases</source>
+			<target>crwdns337412:0%dcrwdne337412:0</target></trans-unit>
+      <trans-unit id="solr.backend.search_statistics_module.top_search_phrases_without_hits" xml:space="preserve">
+				<source>Top %d Search Phrases Without Hits</source>
+			<target>crwdns337414:0%dcrwdne337414:0</target></trans-unit>
+      <trans-unit id="solr.backend.search_statistics_module.search_phrases_header" xml:space="preserve">
+				<source>Search Phrase Statistics</source>
+			<target>crwdns337416:0crwdne337416:0</target></trans-unit>
+      <trans-unit id="solr.backend.search_statistics_module.filter" xml:space="preserve">
+				<source>Filter</source>
+			<target>crwdns367102:0crwdne367102:0</target></trans-unit>
+      <trans-unit id="solr.backend.search_statistics_module.filter.reset" xml:space="preserve">
+				<source>Reset</source>
+			<target>crwdns367104:0crwdne367104:0</target></trans-unit>
+      <trans-unit id="solr.backend.search_statistics_module.filter.start" xml:space="preserve">
+				<source>Start</source>
+			<target>crwdns367106:0crwdne367106:0</target></trans-unit>
+      <trans-unit id="solr.backend.search_statistics_module.filter.end" xml:space="preserve">
+				<source>End</source>
+			<target>crwdns367108:0crwdne367108:0</target></trans-unit>
+    </body>
+  </file>
+</xliff>
