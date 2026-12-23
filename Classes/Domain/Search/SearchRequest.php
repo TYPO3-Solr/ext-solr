@@ -29,6 +29,12 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  */
 class SearchRequest
 {
+    /**
+     * Largest group page, so that the page multiplied with the results per group stays an integer.
+     * The page comes from the URL and can be any number.
+     */
+    protected const MAXIMUM_GROUP_PAGE = 2147483647;
+
     public const DEFAULT_PLUGIN_NAMESPACE = 'tx_solr';
 
     protected string $id;
@@ -419,7 +425,7 @@ class SearchRequest
     {
         $escapedValue = $this->getEscapedGroupItemValue($groupItemValue);
         $path = $this->prefixWithNamespace('groupPage:' . $groupName . ':' . $escapedValue);
-        return max(1, (int)$this->argumentsAccessor->get($path));
+        return min(max(1, (int)$this->argumentsAccessor->get($path)), self::MAXIMUM_GROUP_PAGE);
     }
 
     /**
@@ -449,7 +455,7 @@ class SearchRequest
             }
         }
 
-        return $max;
+        return min($max, self::MAXIMUM_GROUP_PAGE);
     }
 
     /**
