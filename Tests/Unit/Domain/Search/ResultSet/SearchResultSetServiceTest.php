@@ -30,6 +30,7 @@ use ApacheSolrForTypo3\Solr\System\Configuration\TypoScriptConfiguration;
 use ApacheSolrForTypo3\Solr\System\Logging\SolrLogManager;
 use ApacheSolrForTypo3\Solr\System\Solr\ResponseAdapter;
 use ApacheSolrForTypo3\Solr\Tests\Unit\SetUpUnitTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use ReflectionMethod;
@@ -456,5 +457,37 @@ final class SearchResultSetServiceTest extends SetUpUnitTestCase
     {
         $fakeResponseJson = self::getFixtureContentByName($fixtureFile);
         return new ResponseAdapter($fakeResponseJson);
+    }
+
+    public static function pageNumbersBeyondTheSolrLimitDataProvider(): array
+    {
+        return [
+            'page in exponent notation' => [2000000000],
+            'largest PHP integer' => [PHP_INT_MAX],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('pageNumbersBeyondTheSolrLimitDataProvider')]
+    public function offsetOfAPageBeyondTheSolrLimitStaysWithinTheSolrLimit(int $page): void
+    {
+        $searchRequest = $this->createMock(SearchRequest::class);
+        $searchRequest->method('getPage')->willReturn($page);
+        $searchRequest->method('getResultsPerPage')->willReturn(10);
+
+        $usedOffset = null;
+        $this->searchMock->expects(self::once())->method('search')->willReturnCallback(
+            function (Query $query, int $offset) use (&$usedOffset): ResponseAdapter {
+                $usedOffset = $offset;
+                return new ResponseAdapter('{}');
+            },
+        );
+
+        $doASearch = new ReflectionMethod($this->searchResultSetService, 'doASearch');
+        $doASearch->invoke($this->searchResultSetService, $this->createMock(Query::class), $searchRequest);
+
+        // Solr reads "start" as a Java integer; "start" plus "rows" must not exceed it either
+        self::assertLessThanOrEqual(2147483647 - 10, $usedOffset);
+        self::assertGreaterThan(0, $usedOffset);
     }
 }

@@ -35,6 +35,11 @@ use TYPO3\CMS\Frontend\Authentication\FrontendUserAuthentication;
  */
 class StatisticsWriterProcessor
 {
+    /**
+     * Largest page the column tx_solr_statistics.page holds on every supported database (a signed 32-bit integer)
+     */
+    protected const MAXIMUM_PAGE = 2147483647;
+
     protected StatisticsRepository $statisticsRepository;
 
     protected SiteRepository $siteRepository;
@@ -74,7 +79,8 @@ class StatisticsWriterProcessor
 
         $filters = $searchRequest->getActiveFacets();
         $sorting = $this->sanitizeString($searchRequest->getSorting());
-        $page = (int)$searchRequest->getPage();
+        // the page comes from the URL and can be any number
+        $page = min(max(0, (int)$searchRequest->getPage()), self::MAXIMUM_PAGE);
         $ipMaskLength = $configuration->getStatisticsAnonymizeIP();
 
         $serverRequest = $this->getServerRequest();
