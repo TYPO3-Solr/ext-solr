@@ -65,6 +65,37 @@ class QueueTest extends IntegrationTestBase
     }
 
     #[Test]
+    public function canInitializeQueueForTableWithoutTimestampField(): void
+    {
+        // A table without ctrl.tstamp (#3793). pages also has a starttime, so both ways of
+        // building the changed time are covered.
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/indexqueue_one_item.csv');
+        unset($GLOBALS['TCA']['pages']['ctrl']['tstamp']);
+
+        $site = $this->siteRepository->getFirstAvailableSite();
+        $this->indexQueue->getQueueInitializationService()->initializeBySiteAndIndexConfiguration($site, 'pages');
+
+        self::assertTrue($this->indexQueue->containsItem('pages', 1));
+        $changed = (int)$this->getConnectionPool()
+            ->getConnectionForTable('tx_solr_indexqueue_item')
+            ->select(['changed'], 'tx_solr_indexqueue_item', ['item_type' => 'pages', 'item_uid' => 1])
+            ->fetchOne();
+        self::assertGreaterThan(0, $changed, 'Without a changed time the item would never be indexed');
+    }
+
+    #[Test]
+    public function canUpdateItemOfTableWithoutTimestampField(): void
+    {
+        // Updating a queue item reads the changed time as well (#3793)
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/indexqueue_one_item.csv');
+        unset($GLOBALS['TCA']['pages']['ctrl']['tstamp']);
+
+        $this->indexQueue->updateItem('pages', 1);
+
+        self::assertTrue($this->indexQueue->containsItem('pages', 1));
+    }
+
+    #[Test]
     public function preFilledQueueContainsRootPageAfterInitialize(): void
     {
         $this->importCSVDataSet(__DIR__ . '/Fixtures/indexqueue_one_item.csv');
