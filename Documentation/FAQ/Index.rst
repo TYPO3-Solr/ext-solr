@@ -37,6 +37,19 @@ Join us on the official `Slack for TYPO3 <https://forger.typo3.org/slack>`_ and 
 
 |
 
+.. _faq-translations:
+
+Where do the translations of EXT:solr come from?
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+EXT:solr ships its labels in English only. The translations are made on `Crowdin <https://crowdin.com/project/typo3-extension-solr>`__ and reach TYPO3 as language packs, like those of the TYPO3 Core.
+Fetch them with :bash:`vendor/bin/typo3 language:update` or with "Manage Language Packs" in the Maintenance module.
+Without a language pack, or for labels not translated yet, TYPO3 shows the English labels.
+
+To improve a translation or add a language, join the project on Crowdin.
+
+|
+
 Which plugins(TYPO3 Frontend) are available?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
