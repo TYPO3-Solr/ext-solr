@@ -88,7 +88,7 @@ class SearchRequest
         $this->contextPageUid = $pageUid;
         $this->contextSystemLanguageUid = $sysLanguageUid;
         $this->contextTypoScriptConfiguration = $typoScriptConfiguration;
-        $this->id = spl_object_hash($this);
+        $this->id = (string)spl_object_id($this);
 
         // overwrite the plugin namespace and the persistentArgumentsPaths
         if (!is_null($typoScriptConfiguration)) {
