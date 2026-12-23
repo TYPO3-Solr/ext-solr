@@ -266,6 +266,16 @@ final class SearchRequestTest extends SetUpUnitTestCase
     }
 
     #[Test]
+    public function groupItemPageBeyondTheIntegerRangeIsCapped(): void
+    {
+        $query = 'tx_solr%5Bq%5D=typo3&tx_solr%5BgroupPage%5D%5BtypeGroup%5D%5Bpages%5D=9223372036854775808';
+        $request = $this->getSearchRequestFromQueryString($query);
+
+        self::assertSame(2147483647, $request->getGroupItemPage('typeGroup', 'pages'), 'The group item page was not capped');
+        self::assertSame(2147483647, $request->getHighestGroupPage(), 'The highest group page was not capped');
+    }
+
+    #[Test]
     public function canSetGroupItemPageForQuery(): void
     {
         $query = 'tx_solr%5Bq%5D=typo3';

@@ -55,6 +55,7 @@ ApacheSolrForTypo3\Solr\Tests\Integration\Controller\SearchControllerTest::didYo
 ApacheSolrForTypo3\Solr\Tests\Integration\Controller\SearchControllerTest::exceptionWillBeThrownWhenAWrongTemplateIsConfiguredForTheFacet	1
 ApacheSolrForTypo3\Solr\Tests\Integration\Controller\SearchControllerTest::formActionIsRenderingTheForm	1
 ApacheSolrForTypo3\Solr\Tests\Integration\Controller\SearchControllerTest::frontendWillRenderErrorMessageIfSolrNotAvailable	2
+ApacheSolrForTypo3\Solr\Tests\Integration\Controller\SearchControllerTest::groupPageBeyondTheSolrLimitShowsAnEmptyGroup	2
 ApacheSolrForTypo3\Solr\Tests\Integration\Controller\SearchControllerTest::removeOptionLinkWillBeShownWhenAFacetOptionLeadsToAZeroResults	1
 ApacheSolrForTypo3\Solr\Tests\Integration\Controller\SearchControllerTest::removeOptionLinkWillBeShownWhenFacetWasSelected	1
 ApacheSolrForTypo3\Solr\Tests\Integration\Controller\SearchControllerTest::searchingAndRenderingFrequentSearchesIsShowingTheTermAsFrequentSearch	1
@@ -827,6 +828,7 @@ ApacheSolrForTypo3\Solr\Tests\Unit\Domain\Search\SearchRequestTest::canSetGroupI
 ApacheSolrForTypo3\Solr\Tests\Unit\Domain\Search\SearchRequestTest::canSetGroupItemPageForQuery	1
 ApacheSolrForTypo3\Solr\Tests\Unit\Domain\Search\SearchRequestTest::canSetQueryString	1
 ApacheSolrForTypo3\Solr\Tests\Unit\Domain\Search\SearchRequestTest::canSetSorting	1
+ApacheSolrForTypo3\Solr\Tests\Unit\Domain\Search\SearchRequestTest::groupItemPageBeyondTheIntegerRangeIsCapped	1
 ApacheSolrForTypo3\Solr\Tests\Unit\Domain\Search\SearchRequestTest::nonPersistentArgumentsGetLostForSubRequest	1
 ApacheSolrForTypo3\Solr\Tests\Unit\Domain\Search\SearchRequestTest::setPerPageWillMarkedTheRequestAsChanged	1
 ApacheSolrForTypo3\Solr\Tests\Unit\Domain\Search\SearchRequestTest::testCanMerge	1
