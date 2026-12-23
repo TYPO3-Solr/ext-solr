@@ -83,6 +83,7 @@ abstract class AbstractUpdateHandler
 
     /**
      * @var QueryBuilder[]
+     * @deprecated No longer used, getQueryBuilderForTable() returns a new query builder on every call. Will be removed in 14.
      */
     protected array $queryBuilders = [];
 
@@ -304,15 +305,14 @@ abstract class AbstractUpdateHandler
     }
 
     /**
-     * Returns the prepared QueryBuilder for given table
+     * Returns a new QueryBuilder for the given table.
+     *
+     * Not cached: a shared builder keeps the named parameters and the removed restrictions
+     * of every previous query, which grows without bound in bulk operations.
      */
     protected function getQueryBuilderForTable(string $table): QueryBuilder
     {
-        if (!isset($this->queryBuilders[$table])) {
-            $this->queryBuilders[$table] = GeneralUtility::makeInstance(ConnectionPool::class)->getQueryBuilderForTable($table);
-        }
-
-        return $this->queryBuilders[$table];
+        return GeneralUtility::makeInstance(ConnectionPool::class)->getQueryBuilderForTable($table);
     }
 
     /**
