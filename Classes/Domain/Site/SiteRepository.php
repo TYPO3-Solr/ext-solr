@@ -155,6 +155,24 @@ class SiteRepository
     }
 
     /**
+     * Checks whether the given root page ID belongs to a Solr-enabled site,
+     * without building full Site objects or initializing TSFE.
+     *
+     * Uses the cached YAML site configuration via SiteFinder and SiteUtility,
+     * the same lightweight path used by SiteSelectorField and
+     * SiteHashService::getIdentifiersOfAllSites().
+     */
+    public function isRootPageIdSolrEnabled(int $rootPageId): bool
+    {
+        try {
+            $site = $this->siteFinder->getSiteByRootPageId($rootPageId);
+        } catch (SiteNotFoundException) {
+            return false;
+        }
+        return !empty(SiteUtility::getAllSolrConnectionConfigurations($site));
+    }
+
+    /**
      * Check, if there are any managed sites available
      *
      * @throws UnexpectedTYPO3SiteInitializationException
