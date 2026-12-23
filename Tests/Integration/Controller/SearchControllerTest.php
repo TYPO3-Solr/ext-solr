@@ -504,6 +504,42 @@ class SearchControllerTest extends IntegrationTestBase
         self::assertStringNotContainsString('typeGroup', $resultPage1, 'No group should be visible since showResultsOfInitialEmptyQuery was set to false');
     }
 
+    public static function groupPageArgumentsBeyondTheSolrLimitDataProvider(): array
+    {
+        return [
+            'exponent notation' => ['2E9'],
+            'beyond the largest PHP integer' => ['9223372036854775808'],
+        ];
+    }
+
+    #[Group('frontend')]
+    #[Test]
+    #[DataProvider('groupPageArgumentsBeyondTheSolrLimitDataProvider')]
+    public function groupPageBeyondTheSolrLimitShowsAnEmptyGroup(string $groupPage): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/indexing_data.csv');
+        $this->addTypoScriptToTemplateRecord(
+            1,
+            /* @lang TYPO3_TypoScript */
+            '
+            plugin.tx_solr.search {
+                grouping = 1
+                grouping.groups.typeGroup.field = type
+            }
+            ',
+        );
+        $this->indexPages([1, 2]);
+
+        $resultPage = (string)$this->executeFrontendSubRequest(
+            $this->getPreparedRequest()
+                ->withQueryParameter('tx_solr[q]', '*')
+                ->withQueryParameter('tx_solr[groupPage][typeGroup][pages]', $groupPage),
+        )->getBody();
+
+        self::assertStringContainsString('tx-solr-search-form', $resultPage, 'The search page was not rendered.');
+        self::assertStringNotContainsString('pages/2/0/0/0', $resultPage, 'A group page beyond the last group page shows results.');
+    }
+
     #[Group('frontend')]
     #[Test]
     public function canDoAnInitialEmptySearchWithResults(): void
