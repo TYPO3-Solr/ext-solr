@@ -232,7 +232,7 @@ class Search
      */
     public function getResultsPerPage(): int
     {
-        return $this->getResponseHeader()->params->rows;
+        return (int)$this->getResponseHeader()->params->rows;
     }
 
     /**

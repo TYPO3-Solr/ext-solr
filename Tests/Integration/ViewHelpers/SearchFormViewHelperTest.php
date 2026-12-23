@@ -265,7 +265,45 @@ final class SearchFormViewHelperTest extends IntegrationTestBase
         self::assertStringContainsString('data-suggest-header="foo=bar"', $output);
     }
 
-    private function getRenderingContext(): RenderingContext
+    #[Test]
+    public function pageArgumentIsNotKeptForNewSearches(): void
+    {
+        $templateSource = '
+            <html xmlns="http://www.w3.org/1999/xhtml" lang="en"
+                  xmlns:f="http://typo3.org/ns/TYPO3/Fluid/ViewHelpers"
+                  xmlns:s="http://typo3.org/ns/ApacheSolrForTypo3/Solr/ViewHelpers"
+                  data-namespace-typo3-fluid="true">
+
+                <s:searchForm>
+                    <f:for each="{existingParameters}" key="name" as="value">
+                        <input type="hidden" name="{name}" value="{value}" />
+                    </f:for>
+                </s:searchForm>
+            </html>
+        ';
+
+        $this->typoScriptConfigurationMock->method('getSearchKeepExistingParametersForNewSearches')->willReturn(true);
+        $this->typoScriptConfigurationMock->method('getSearchPluginNamespace')->willReturn('tx_solr');
+
+        $renderingContext = $this->getRenderingContext([
+            'tx_solr' => [
+                'q' => 'old query',
+                'page' => '3',
+                'filter' => ['type:pages'],
+            ],
+        ]);
+        $renderingContext->getTemplatePaths()->setTemplateSource($templateSource);
+        $renderingContext->getVariableProvider()->add('typoScriptConfiguration', $this->typoScriptConfigurationMock);
+
+        $view = new TemplateView($renderingContext);
+        $output = $view->render();
+
+        self::assertStringContainsString('name="[filter][0]" value="type:pages"', $output);
+        self::assertStringNotContainsString('name="[page]"', $output);
+        self::assertStringNotContainsString('name="[q]"', $output);
+    }
+
+    private function getRenderingContext(array $queryParams = []): RenderingContext
     {
         $frontendTypoScript = new FrontendTypoScript(new RootNode(), [], [], []);
         $frontendTypoScript->setSetupArray([]);
@@ -279,7 +317,7 @@ final class SearchFormViewHelperTest extends IntegrationTestBase
 
         $contentObjectRenderer = $this->get(ContentObjectRenderer::class);
 
-        $request = new ServerRequest();
+        $request = (new ServerRequest())->withQueryParams($queryParams);
         $request = $request->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_FE);
         $request = $request->withAttribute('routing', new PageArguments(1, '0', ['untrusted' => 123]));
         $request = $request->withAttribute('extbase', $extbaseRequestParameters);
