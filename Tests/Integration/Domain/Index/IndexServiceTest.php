@@ -132,6 +132,35 @@ final class IndexServiceTest extends IntegrationTestBase
         );
     }
 
+    #[Test]
+    public function aRedirectedSubRequestIsRecordedOnTheItemWithItsTarget(): void
+    {
+        // fake_extension2 redirects /redirected-by-fixture before the Solr middlewares run,
+        // like a sys_redirect record of EXT:redirects does (#4773).
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/redirected_subrequest_is_recorded.csv');
+
+        $siteRepository = GeneralUtility::makeInstance(SiteRepository::class);
+        $site = $siteRepository->getFirstAvailableSite();
+        GeneralUtility::makeInstance(IndexService::class, $site)->indexItems(1);
+
+        $row = $this->getConnectionPool()
+            ->getConnectionForTable('tx_solr_indexqueue_item')
+            ->select(['uid', 'errors'], 'tx_solr_indexqueue_item', ['uid' => 4713])
+            ->fetchAssociative();
+
+        self::assertIsArray($row, 'The queue item is gone instead of carrying the failure');
+        self::assertStringContainsString(
+            'Redirected (301)',
+            (string)$row['errors'],
+            'A redirected sub-request has to be recorded as such on the queue item',
+        );
+        self::assertStringContainsString(
+            '"https://testone.site/moved/"',
+            (string)$row['errors'],
+            'The recorded error has to name the redirect target, so the redirect can be found and removed',
+        );
+    }
+
     public static function canResolveBaseAsPrefixDataProvider(): Traversable
     {
         yield 'absRefPrefixIsFoo' => [

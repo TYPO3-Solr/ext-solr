@@ -378,6 +378,18 @@ readonly class IndexingService
             }
 
             $statusCode = $response->getStatusCode();
+            if ($statusCode >= 300 && $statusCode < 400) {
+                // A redirecting middleware (e.g. a sys_redirect record of EXT:redirects) answered
+                // before the indexing middleware ran, so retrying cannot help. Thrown inside the
+                // try, so the catch below logs it and hands it on to the queue item (#4773).
+                throw new SolrIndexRuntimeException(
+                    'Redirected (' . $statusCode . ') from ' . $request->getUri() . ' to "'
+                    . $response->getHeaderLine('Location') . '" before it reached the indexing middleware.'
+                    . ' Remove the redirect (a sys_redirect record or a redirecting middleware) for that URL,'
+                    . ' then re-index the item.',
+                    1789034400,
+                );
+            }
             if ($statusCode >= 400) {
                 $this->logger->error(
                     'Sub-request returned error status',
