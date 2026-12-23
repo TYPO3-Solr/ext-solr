@@ -20,13 +20,18 @@ use ApacheSolrForTypo3\Solr\Domain\Index\Queue\UpdateHandler\Events\RecordDelete
 use ApacheSolrForTypo3\Solr\Domain\Index\Queue\UpdateHandler\Events\RecordGarbageCheckEvent;
 use ApacheSolrForTypo3\Solr\Domain\Index\Queue\UpdateHandler\GarbageHandler;
 use ApacheSolrForTypo3\Solr\GarbageCollector;
+use ApacheSolrForTypo3\Solr\System\Logging\SolrLogManager;
 use ApacheSolrForTypo3\Solr\System\TCA\TCAService;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use Psr\EventDispatcher\EventDispatcherInterface;
+use Psr\Log\LogLevel;
 use ReflectionObject;
+use RuntimeException;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
+use TYPO3\CMS\Core\SysLog\Action\Database as SystemLogDatabaseAction;
+use TYPO3\CMS\Core\SysLog\Error as SystemLogErrorClassification;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
@@ -234,5 +239,77 @@ final class GarbageCollectorTest extends SetUpUnitTestCase
             );
 
         $this->garbageCollector->collectGarbage('pages', 123);
+    }
+
+    #[Test]
+    public function processCmdmap_preProcessSwallowsHookFailureAndLogsIt(): void
+    {
+        $dataHandlerMock = $this->createMock(DataHandler::class);
+
+        $solrLogManagerMock = $this->createMock(SolrLogManager::class);
+        GeneralUtility::addInstance(SolrLogManager::class, $solrLogManagerMock);
+        $solrLogManagerMock
+            ->expects(self::once())
+            ->method('log')
+            ->with(LogLevel::ERROR, self::stringContains('processCmdmap_preProcess'));
+
+        $dataHandlerMock
+            ->expects(self::once())
+            ->method('log')
+            ->with(
+                'pages',
+                123,
+                SystemLogDatabaseAction::UPDATE,
+                null,
+                SystemLogErrorClassification::SYSTEM_ERROR,
+                self::stringContains('Solr connection failed'),
+                null,
+                ['exception' => RuntimeException::class],
+            );
+
+        $this->eventDispatcherMock
+            ->expects(self::once())
+            ->method('dispatch')
+            ->willThrowException(new RuntimeException('Solr connection failed'));
+
+        $this->garbageCollector->processCmdmap_preProcess('delete', 'pages', 123, '', $dataHandlerMock);
+    }
+
+    #[Test]
+    public function processDatamap_preProcessFieldArraySwallowsHookFailureAndLogsIt(): void
+    {
+        $dataHandlerMock = $this->createMock(DataHandler::class);
+
+        $this->tcaServiceMock
+            ->method('isEnableColumn')
+            ->willReturn(true);
+
+        $solrLogManagerMock = $this->createMock(SolrLogManager::class);
+        GeneralUtility::addInstance(SolrLogManager::class, $solrLogManagerMock);
+        $solrLogManagerMock
+            ->expects(self::once())
+            ->method('log')
+            ->with(LogLevel::ERROR, self::stringContains('processDatamap_preProcessFieldArray'));
+
+        $dataHandlerMock
+            ->expects(self::once())
+            ->method('log')
+            ->with(
+                'tx_foo_bar',
+                123,
+                SystemLogDatabaseAction::UPDATE,
+                null,
+                SystemLogErrorClassification::SYSTEM_ERROR,
+                self::stringContains('Solr connection failed'),
+                null,
+                ['exception' => RuntimeException::class],
+            );
+
+        $this->garbageHandlerMock
+            ->expects(self::once())
+            ->method('getRecordWithFieldRelevantForGarbageCollection')
+            ->willThrowException(new RuntimeException('Solr connection failed'));
+
+        $this->garbageCollector->processDatamap_preProcessFieldArray([], 'tx_foo_bar', 123, $dataHandlerMock);
     }
 }

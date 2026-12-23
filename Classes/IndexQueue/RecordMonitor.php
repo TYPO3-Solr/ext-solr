@@ -22,10 +22,12 @@ use ApacheSolrForTypo3\Solr\Domain\Index\Queue\UpdateHandler\Events\RecordInsert
 use ApacheSolrForTypo3\Solr\Domain\Index\Queue\UpdateHandler\Events\RecordMovedEvent;
 use ApacheSolrForTypo3\Solr\Domain\Index\Queue\UpdateHandler\Events\RecordUpdatedEvent;
 use ApacheSolrForTypo3\Solr\Domain\Index\Queue\UpdateHandler\Events\VersionSwappedEvent;
+use ApacheSolrForTypo3\Solr\Traits\DataHandlerHookIsolationTrait;
 use ApacheSolrForTypo3\Solr\Traits\SkipMonitoringTrait;
 use ApacheSolrForTypo3\Solr\Traits\SkipRecordByRootlineConfigurationTrait;
 use ApacheSolrForTypo3\Solr\Util;
 use Psr\EventDispatcher\EventDispatcherInterface;
+use Throwable;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -37,6 +39,7 @@ use TYPO3\CMS\Core\Utility\MathUtility;
  */
 class RecordMonitor
 {
+    use DataHandlerHookIsolationTrait;
     use SkipMonitoringTrait;
     use SkipRecordByRootlineConfigurationTrait;
 
@@ -62,17 +65,22 @@ class RecordMonitor
         $table,
         $uid,
     ): void {
-        if (($GLOBALS['BE_USER']->workspace ?? null) != 0) {
-            return;
-        }
+        try {
+            if (($GLOBALS['BE_USER']->workspace ?? null) != 0) {
+                return;
+            }
 
-        if ($command === 'delete' && $table === 'tt_content') {
-            $this->eventDispatcher->dispatch(
-                new ContentElementDeletedEvent($uid),
-            );
-        } elseif ($command === 'move' && $table === 'pages') {
-            $pageRow = BackendUtility::getRecord('pages', $uid);
-            $this->trackedRecords['pages'][$uid] = $pageRow;
+            if ($command === 'delete' && $table === 'tt_content') {
+                $this->eventDispatcher->dispatch(
+                    new ContentElementDeletedEvent($uid),
+                );
+            } elseif ($command === 'move' && $table === 'pages') {
+                $pageRow = BackendUtility::getRecord('pages', $uid);
+                $this->trackedRecords['pages'][$uid] = $pageRow;
+            }
+        } catch (Throwable $exception) {
+            // this hook signature does not provide the calling DataHandler instance
+            $this->logSwallowedHookFailure(__FUNCTION__, (string)$table, $uid, null, $exception);
         }
     }
 
@@ -92,26 +100,31 @@ class RecordMonitor
         $uid,
         $value,
     ): void {
-        if (Util::isDraftRecord($table, $uid)) {
-            // skip workspaces: index only LIVE workspace
-            return;
-        }
-
-        // track publish / swap events for records (workspace support)
-        // command "version"
-        if ($command === 'version' && $value['action'] === 'swap') {
-            $this->eventDispatcher->dispatch(
-                new VersionSwappedEvent($uid, $table),
-            );
-        }
-
-        // moving pages/records in LIVE workspace
-        if ($command === 'move' && ($GLOBALS['BE_USER']->workspace ?? null) == 0) {
-            $event = new RecordMovedEvent($uid, $table);
-            if ($table === 'pages' && ($this->trackedRecords['pages'][$uid] ?? null) !== null) {
-                $event->setPreviousParentId((int)$this->trackedRecords['pages'][$uid]['pid']);
+        try {
+            if (Util::isDraftRecord($table, $uid)) {
+                // skip workspaces: index only LIVE workspace
+                return;
             }
-            $this->eventDispatcher->dispatch($event);
+
+            // track publish / swap events for records (workspace support)
+            // command "version"
+            if ($command === 'version' && $value['action'] === 'swap') {
+                $this->eventDispatcher->dispatch(
+                    new VersionSwappedEvent($uid, $table),
+                );
+            }
+
+            // moving pages/records in LIVE workspace
+            if ($command === 'move' && ($GLOBALS['BE_USER']->workspace ?? null) == 0) {
+                $event = new RecordMovedEvent($uid, $table);
+                if ($table === 'pages' && ($this->trackedRecords['pages'][$uid] ?? null) !== null) {
+                    $event->setPreviousParentId((int)$this->trackedRecords['pages'][$uid]['pid']);
+                }
+                $this->eventDispatcher->dispatch($event);
+            }
+        } catch (Throwable $exception) {
+            // this hook signature does not provide the calling DataHandler instance
+            $this->logSwallowedHookFailure(__FUNCTION__, (string)$table, $uid, null, $exception);
         }
     }
 
@@ -133,45 +146,49 @@ class RecordMonitor
         array $fields,
         DataHandler $tceMain,
     ): void {
-        $recordUid = $uid;
-        if ($this->skipMonitoringOfTable($table)) {
-            return;
-        }
-
-        $recordPid = $fields['pid'] ?? null;
-        if (is_null($recordPid) && MathUtility::canBeInterpretedAsInteger($recordUid)) {
-            $recordInfo = BackendUtility::getRecord($table, (int)$recordUid, '*', '', false);
-            if (!is_null($recordInfo)) {
-                $recordPid = $recordInfo['pid'] ?? null;
-            }
-        }
-        if (
-            !is_null($recordPid)
-            && !GeneralUtility::inList('pages,tt_content', $table)
-            && $this->skipRecordByRootlineConfiguration((int)$recordPid)
-        ) {
-            return;
-        }
-
-        if ($status === 'new' && !MathUtility::canBeInterpretedAsInteger($recordUid)) {
-            if (isset($tceMain->substNEWwithIDs[$recordUid])) {
-                $recordUid = $tceMain->substNEWwithIDs[$recordUid];
-            } else {
+        try {
+            $recordUid = $uid;
+            if ($this->skipMonitoringOfTable($table)) {
                 return;
             }
-        }
-        if (Util::isDraftRecord($table, (int)$recordUid)) {
-            // skip workspaces: index only LIVE workspace
-            return;
-        }
 
-        $eventClass = $status === 'new' ? RecordInsertedEvent::class : RecordUpdatedEvent::class;
-        $this->eventDispatcher->dispatch(
-            new $eventClass(
-                (int)$recordUid,
-                $table,
-                $fields,
-            ),
-        );
+            $recordPid = $fields['pid'] ?? null;
+            if (is_null($recordPid) && MathUtility::canBeInterpretedAsInteger($recordUid)) {
+                $recordInfo = BackendUtility::getRecord($table, (int)$recordUid, '*', '', false);
+                if (!is_null($recordInfo)) {
+                    $recordPid = $recordInfo['pid'] ?? null;
+                }
+            }
+            if (
+                !is_null($recordPid)
+                && !GeneralUtility::inList('pages,tt_content', $table)
+                && $this->skipRecordByRootlineConfiguration((int)$recordPid)
+            ) {
+                return;
+            }
+
+            if ($status === 'new' && !MathUtility::canBeInterpretedAsInteger($recordUid)) {
+                if (isset($tceMain->substNEWwithIDs[$recordUid])) {
+                    $recordUid = $tceMain->substNEWwithIDs[$recordUid];
+                } else {
+                    return;
+                }
+            }
+            if (Util::isDraftRecord($table, (int)$recordUid)) {
+                // skip workspaces: index only LIVE workspace
+                return;
+            }
+
+            $eventClass = $status === 'new' ? RecordInsertedEvent::class : RecordUpdatedEvent::class;
+            $this->eventDispatcher->dispatch(
+                new $eventClass(
+                    (int)$recordUid,
+                    $table,
+                    $fields,
+                ),
+            );
+        } catch (Throwable $exception) {
+            $this->logSwallowedHookFailure(__FUNCTION__, $table, $uid, $tceMain, $exception);
+        }
     }
 }

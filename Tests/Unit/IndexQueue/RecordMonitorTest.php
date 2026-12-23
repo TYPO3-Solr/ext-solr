@@ -21,12 +21,17 @@ use ApacheSolrForTypo3\Solr\Domain\Index\Queue\UpdateHandler\Events\RecordMovedE
 use ApacheSolrForTypo3\Solr\Domain\Index\Queue\UpdateHandler\Events\VersionSwappedEvent;
 use ApacheSolrForTypo3\Solr\IndexQueue\RecordMonitor;
 use ApacheSolrForTypo3\Solr\System\Configuration\ExtensionConfiguration;
+use ApacheSolrForTypo3\Solr\System\Logging\SolrLogManager;
 use ApacheSolrForTypo3\Solr\Tests\Unit\SetUpUnitTestCase;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use Psr\EventDispatcher\EventDispatcherInterface;
+use Psr\Log\LogLevel;
+use RuntimeException;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
+use TYPO3\CMS\Core\SysLog\Action\Database as SystemLogDatabaseAction;
+use TYPO3\CMS\Core\SysLog\Error as SystemLogErrorClassification;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\RootlineUtility;
 
@@ -216,5 +221,57 @@ final class RecordMonitorTest extends SetUpUnitTestCase
         self::assertTrue($dispatchedEvent instanceof RecordInsertedEvent);
         self::assertEquals('tt_content', $dispatchedEvent->getTable());
         self::assertEquals(123, $dispatchedEvent->getUid());
+    }
+
+    #[Test]
+    public function processCmdmap_postProcessSwallowsHookFailureAndLogsIt(): void
+    {
+        $solrLogManagerMock = $this->createMock(SolrLogManager::class);
+        GeneralUtility::addInstance(SolrLogManager::class, $solrLogManagerMock);
+        $solrLogManagerMock
+            ->expects(self::once())
+            ->method('log')
+            ->with(LogLevel::ERROR, self::stringContains('processCmdmap_postProcess'));
+
+        $this->eventDispatcherMock
+            ->expects(self::once())
+            ->method('dispatch')
+            ->willThrowException(new RuntimeException('Solr connection failed'));
+
+        $this->recordMonitor->processCmdmap_postProcess('version', 'tx_foo_bar', 888, ['action' => 'swap']);
+    }
+
+    #[Test]
+    public function processDatamap_afterDatabaseOperationsSwallowsHookFailureAndLogsIt(): void
+    {
+        $dataHandlerMock = $this->createMock(DataHandler::class);
+
+        $solrLogManagerMock = $this->createMock(SolrLogManager::class);
+        GeneralUtility::addInstance(SolrLogManager::class, $solrLogManagerMock);
+        $solrLogManagerMock
+            ->expects(self::once())
+            ->method('log')
+            ->with(LogLevel::ERROR, self::stringContains('processDatamap_afterDatabaseOperations'));
+
+        $dataHandlerMock
+            ->expects(self::once())
+            ->method('log')
+            ->with(
+                'tt_content',
+                4711,
+                SystemLogDatabaseAction::UPDATE,
+                null,
+                SystemLogErrorClassification::SYSTEM_ERROR,
+                self::stringContains('Solr connection failed'),
+                null,
+                ['exception' => RuntimeException::class],
+            );
+
+        $this->eventDispatcherMock
+            ->expects(self::once())
+            ->method('dispatch')
+            ->willThrowException(new RuntimeException('Solr connection failed'));
+
+        $this->recordMonitor->processDatamap_afterDatabaseOperations('update', 'tt_content', 4711, ['pid' => 1], $dataHandlerMock);
     }
 }
