@@ -21,8 +21,8 @@ Extension               Type                                 Multivalue  Comment
 \*_stringM              String                               Yes
 \*_stringCollatedS      string_collated                      No
 \*_stringCollatedM      string_collated                      Yes
-\*_stringLowerCaseS     String                               No          Note: available since 14.1.0(or by manual applying)
-\*_stringLowerCaseM     String                               Yes         Note: available since 14.1.0(or by manual applying)
+\*_stringLowerCaseS     String                               No          Note: available since 14.0.3
+\*_stringLowerCaseM     String                               Yes         Note: available since 14.0.3
 \*_binS                 binary                               No          Stored but not indexed
 \*_binM                 binary                               Yes         Stored but not indexed
 \*_boolS                Boolean                              No
