@@ -347,6 +347,42 @@ final class ResultSetReconstitutionProcessorTest extends SetUpUnitTestCase
     }
 
     #[Test]
+    public function hidesOnlyTheFacetWhoseOptionsAreAllExcluded(): void
+    {
+        $searchResultSet = new SearchResultSet();
+        $searchResultSet->setUsedSearchRequest($this->createMock(SearchRequest::class));
+        $buckets = [['val' => 'page', 'count' => 2]];
+        $searchResultSet->setResponse(new ResponseAdapter(json_encode([
+            'facets' => [
+                'pages' => ['buckets' => $buckets],
+                'events' => ['buckets' => $buckets],
+            ],
+        ], JSON_THROW_ON_ERROR)));
+
+        $configuration = $this->getConfigurationArrayFromFacetConfigurationArray([
+            'showEmptyFacets' => 0,
+            'facets.' => [
+                'pages.' => [
+                    'label' => 'Pages',
+                    'field' => 'type',
+                    'excludeValues' => 'event',
+                    'requirements.' => [
+                        'noEvents.' => ['facet' => 'events', 'values' => '__none'],
+                    ],
+                ],
+                'events.' => ['label' => 'Events', 'field' => 'type', 'excludeValues' => 'page'],
+            ],
+        ]);
+        $processor = $this->getConfiguredReconstitutionProcessor($configuration, $searchResultSet);
+        $processor->process($searchResultSet);
+
+        $facets = $searchResultSet->getFacets();
+        self::assertCount(1, $facets);
+        self::assertSame('pages', $facets->getByPosition(0)->getName());
+        self::assertTrue($facets->getByPosition(0)->getAllRequirementsMet());
+    }
+
+    #[Test]
     public function canFilterOptionsWithAllowedValues(): void
     {
         $searchResultSet = $this->initializeSearchResultSetFromFakeResponse('fake_solr_response_with_multiple_fields_facets.json');

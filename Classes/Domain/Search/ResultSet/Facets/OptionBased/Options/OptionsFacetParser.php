@@ -48,6 +48,11 @@ class OptionsFacetParser extends AbstractFacetParser
         $optionsFromSolrResponse = $this->getOptionsFromSolrResponse($facetName, $response);
         $metricsFromSolrResponse = $this->getMetricsFromSolrResponse($facetName, $response);
         $optionsFromRequest = $this->getActiveFacetValuesFromRequest($resultSet, $facetName);
+        $isVisible = fn(string|int $value): bool => $this->getIsAllowedFacetValue($value, $facetConfiguration)
+            && !$this->getIsExcludedFacetValue($value, $facetConfiguration);
+        $optionsFromSolrResponse = array_filter($optionsFromSolrResponse, $isVisible, ARRAY_FILTER_USE_KEY);
+        $optionsFromRequest = array_filter($optionsFromRequest, $isVisible);
+
         $hasOptionsInResponse = !empty($optionsFromSolrResponse);
         $hasSelectedOptionsInRequest = count($optionsFromRequest) > 0;
         $hasNoOptionsToShow = !$hasOptionsInResponse && !$hasSelectedOptionsInRequest;
@@ -73,13 +78,6 @@ class OptionsFacetParser extends AbstractFacetParser
 
         $optionsToCreate = $this->getMergedFacetValueFromSearchRequestAndSolrResponse($optionsFromSolrResponse, $optionsFromRequest);
         foreach ($optionsToCreate as $optionsValue => $count) {
-            if (!$this->getIsAllowedFacetValue($optionsValue, $facetConfiguration)) {
-                continue;
-            }
-            if ($this->getIsExcludedFacetValue($optionsValue, $facetConfiguration)) {
-                continue;
-            }
-
             $isOptionsActive = in_array($optionsValue, $optionsFromRequest);
             $label = $this->getLabelFromRenderingInstructions($optionsValue, $count, $facetName, $facetConfiguration);
             $facet->addOption(
