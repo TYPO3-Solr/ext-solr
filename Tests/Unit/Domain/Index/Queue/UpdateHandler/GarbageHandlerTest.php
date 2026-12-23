@@ -20,6 +20,8 @@ use ApacheSolrForTypo3\Solr\Domain\Index\Queue\GarbageRemover\RecordStrategy;
 use ApacheSolrForTypo3\Solr\Domain\Index\Queue\UpdateHandler\GarbageHandler;
 use Doctrine\DBAL\Result;
 use PHPUnit\Framework\Attributes\Test;
+use ReflectionMethod;
+use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Database\Query\Restriction\QueryRestrictionContainerInterface;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -61,6 +63,34 @@ final class GarbageHandlerTest extends SetUpUpdateHandler
     {
         $this->initGarbageCollectionExpectations(RecordStrategy::class, 'tx_foo_bar', 789);
         $this->garbageHandler->collectGarbage('tx_foo_bar', 789);
+    }
+
+    #[Test]
+    public function everyLookupForGarbageCollectionUsesAFreshQueryBuilder(): void
+    {
+        // A shared query builder collects a named parameter per call, which grows without
+        // bound in bulk operations (#3297).
+        $connectionPoolMock = $this->createMock(ConnectionPool::class);
+        $connectionPoolMock->method('getQueryBuilderForTable')
+            ->willReturnCallback(fn(): QueryBuilder => $this->createMock(QueryBuilder::class));
+        GeneralUtility::addInstance(ConnectionPool::class, $connectionPoolMock);
+        GeneralUtility::addInstance(ConnectionPool::class, $connectionPoolMock);
+
+        $getQueryBuilderForTable = new ReflectionMethod($this->garbageHandler, 'getQueryBuilderForTable');
+        $first = $getQueryBuilderForTable->invoke($this->garbageHandler, 'tx_foo_bar');
+        $second = $getQueryBuilderForTable->invoke($this->garbageHandler, 'tx_foo_bar');
+
+        self::assertNotSame($first, $second);
+    }
+
+    /**
+     * Makes the handler get the given query builder from the connection pool.
+     */
+    protected function useQueryBuilderMock(QueryBuilder $queryBuilderMock): void
+    {
+        $connectionPoolMock = $this->createMock(ConnectionPool::class);
+        $connectionPoolMock->method('getQueryBuilderForTable')->willReturn($queryBuilderMock);
+        GeneralUtility::addInstance(ConnectionPool::class, $connectionPoolMock);
     }
 
     /**
@@ -124,7 +154,7 @@ final class GarbageHandlerTest extends SetUpUpdateHandler
         $queryBuilderMock->expects(self::once())->method('from')->willReturn($queryBuilderMock);
         $queryBuilderMock->expects(self::once())->method('where')->willReturn($queryBuilderMock);
         $queryBuilderMock->expects(self::once())->method('executeQuery')->willReturn($resultMock);
-        $this->inject($this->garbageHandler, 'queryBuilders', ['tx_foo_bar' => $queryBuilderMock]);
+        $this->useQueryBuilderMock($queryBuilderMock);
 
         $this->tcaServiceMock
             ->expects(self::once())
@@ -171,7 +201,7 @@ final class GarbageHandlerTest extends SetUpUpdateHandler
         $queryBuilderMock->expects(self::once())->method('from')->willReturn($queryBuilderMock);
         $queryBuilderMock->expects(self::once())->method('where')->willReturn($queryBuilderMock);
         $queryBuilderMock->expects(self::once())->method('executeQuery')->willReturn($resultMock);
-        $this->inject($this->garbageHandler, 'queryBuilders', ['pages' => $queryBuilderMock]);
+        $this->useQueryBuilderMock($queryBuilderMock);
 
         $this->tcaServiceMock
             ->expects(self::once())
@@ -208,7 +238,7 @@ final class GarbageHandlerTest extends SetUpUpdateHandler
         $queryBuilderMock->expects(self::once())->method('from')->willReturn($queryBuilderMock);
         $queryBuilderMock->expects(self::once())->method('where')->willReturn($queryBuilderMock);
         $queryBuilderMock->expects(self::once())->method('executeQuery')->willReturn($resultMock);
-        $this->inject($this->garbageHandler, 'queryBuilders', ['tx_foo_bar' => $queryBuilderMock]);
+        $this->useQueryBuilderMock($queryBuilderMock);
 
         $record = $this->garbageHandler->getRecordWithFieldRelevantForGarbageCollection('tx_foo_bar', 123);
         self::assertEquals($dummyRecord, $record);

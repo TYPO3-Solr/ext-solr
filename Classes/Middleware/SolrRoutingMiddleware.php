@@ -296,7 +296,9 @@ class SolrRoutingMiddleware implements MiddlewareInterface, LoggerAwareInterface
                     $message = 'Could not determine page for slug "%1$s" and language "%2$s". Given path "%3$s"';
                 }
 
-                $this->logger->error(
+                // Not an error: most such requests are no search pages at all (e.g. /sitemap.xml,
+                // custom routes, 404s), and the request is handed on unchanged (#3241).
+                $this->logger->debug(
                     sprintf(
                         $message,
                         $path,
