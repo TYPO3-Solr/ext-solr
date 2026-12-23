@@ -28,6 +28,11 @@ use ApacheSolrForTypo3\Solr\Event\Search\AfterSearchQueryHasBeenPreparedEvent;
  */
 class GroupingComponent
 {
+    /**
+     * Largest value Apache Solr accepts for "group.limit" (a Java integer)
+     */
+    protected const SOLR_MAXIMUM_INTEGER = 2147483647;
+
     public function __construct(protected readonly QueryBuilder $queryBuilder) {}
 
     /**
@@ -72,7 +77,7 @@ class GroupingComponent
         // cover the last document
         $highestGroupPage = $searchRequest->getHighestGroupPage();
         $highestLimit = $searchRequest->getContextTypoScriptConfiguration()->getSearchGroupingHighestGroupResultsLimit();
-        $resultsPerGroup = $highestGroupPage * $highestLimit;
+        $resultsPerGroup = min($highestGroupPage * $highestLimit, self::SOLR_MAXIMUM_INTEGER);
 
         $grouping->setResultsPerGroup($resultsPerGroup);
 
