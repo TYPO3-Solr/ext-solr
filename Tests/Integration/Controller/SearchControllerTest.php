@@ -861,6 +861,46 @@ final class SearchControllerTest extends IntegrationTestBase
 
     #[Group('frontend')]
     #[Test]
+    public function allowedValuesAreShownEvenWhenTheyAreBeyondTheFacetLimit(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/indexing_data.csv');
+        $this->addTypoScriptToTemplateRecord(
+            1,
+            /* @lang TYPO3_TypoScript */
+            '
+            plugin.tx_solr.search {
+                faceting = 1
+                faceting.facets.subtitle {
+                    label = Subtitle
+                    field = subTitle
+                    // "woman" (3 documents) is the most frequent value, only "men" (1 document) is allowed
+                    allowedValues = men
+                    facetLimit = 1
+                }
+            }
+            ',
+        );
+
+        $womanPages = [4, 5, 8];
+        $menPages = [2];
+        $this->indexPages($womanPages);
+        $this->indexPages($menPages);
+
+        $resultPage1 = (string)$this->executeFrontendSubRequest(
+            $this->getPreparedRequest()
+                ->withQueryParameter('tx_solr[q]', '*'),
+        )->getBody();
+
+        self::assertEquals(
+            1,
+            preg_match('/<ul.*?data-facet-name="subtitle".*?">.*?<li.*?data-facet-item-value="men".*?>.*?<span class="facet-result-count badge bg-info">1<\/span>.*?<\/li>/s', $resultPage1),
+            'The allowed value "men" is missing in the facet',
+        );
+        self::assertStringNotContainsString('data-facet-item-value="woman"', $resultPage1, 'A value that is not allowed is shown');
+    }
+
+    #[Group('frontend')]
+    #[Test]
     public function canRenderQueryGroupFacet(): void
     {
         $this->importCSVDataSet(__DIR__ . '/Fixtures/indexing_data.csv');
@@ -974,6 +1014,34 @@ final class SearchControllerTest extends IntegrationTestBase
         self::assertStringContainsString('data-facet-item-value="/1/2/"', $resultPage1, 'Hierarchy facet item did not contain expected data item');
 
         self::assertStringContainsString('tx_solr%5Bfilter%5D%5B0%5D=pageHierarchy%3A%2F1%2F2%2F&amp;tx_solr%5Bq%5D=%2A', $resultPage1, 'Result page did not contain hierarchical facet link');
+    }
+
+    #[Group('frontend')]
+    #[Test]
+    public function allowedValuesOfAHierarchicalFacetAreShownEvenWhenTheyAreBeyondTheFacetLimit(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/indexing_data.csv');
+        $this->addPageHierarchyFacetConfiguration();
+        $this->addTypoScriptToTemplateRecord(
+            1,
+            /* @lang TYPO3_TypoScript */
+            '
+            plugin.tx_solr.search.faceting {
+                // "0-1/" (all 8 documents) is the most frequent value, Solr returns only this one
+                facetLimit = 1
+                facets.pageHierarchy.allowedValues = 0-1/, 1-1/2/
+            }
+            ',
+        );
+        $this->indexPages([1, 2, 3, 4, 5, 6, 7, 8]);
+
+        $resultPage1 = (string)$this->executeFrontendSubRequest(
+            $this->getPreparedRequest()
+                ->withQueryParameter('tx_solr[q]', '*'),
+        )->getBody();
+
+        self::assertStringContainsString('facet-type-hierarchy', $resultPage1, 'Did not render hierarchy facet in the response');
+        self::assertStringContainsString('data-facet-item-value="/1/2/"', $resultPage1, 'The allowed value "/1/2/" is missing in the facet');
     }
 
     #[Group('frontend')]

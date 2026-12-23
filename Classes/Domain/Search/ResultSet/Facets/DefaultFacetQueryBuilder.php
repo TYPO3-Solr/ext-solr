@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace ApacheSolrForTypo3\Solr\Domain\Search\ResultSet\Facets;
 
 use ApacheSolrForTypo3\Solr\System\Configuration\TypoScriptConfiguration;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 class DefaultFacetQueryBuilder implements FacetQueryBuilderInterface
 {
@@ -38,7 +39,27 @@ class DefaultFacetQueryBuilder implements FacetQueryBuilderInterface
             $facetParameters['f.' . $facetConfiguration['field'] . '.facet.sort'] = $facetSortExpression;
         }
 
+        if ($this->getAllowedValues($facetConfiguration) !== []) {
+            // The parser drops values that are not allowed. With facet.limit, Solr would return only the
+            // most frequent values, and an allowed value with few documents would be cut off before.
+            $facetParameters['f.' . $facetConfiguration['field'] . '.facet.limit'] = -1;
+        }
+
         return $facetParameters;
+    }
+
+    /**
+     * Returns the values configured in allowedValues, or an empty array when the option is not set.
+     *
+     * @return string[]
+     */
+    protected function getAllowedValues(array $facetConfiguration): array
+    {
+        if (!isset($facetConfiguration['allowedValues'])) {
+            return [];
+        }
+
+        return GeneralUtility::trimExplode(',', (string)$facetConfiguration['allowedValues'], true);
     }
 
     /**
