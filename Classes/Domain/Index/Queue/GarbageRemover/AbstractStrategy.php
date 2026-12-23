@@ -130,30 +130,36 @@ abstract class AbstractStrategy
                 continue;
             }
 
-            $enableCommitsSetting = $site->getSolrConfiguration()->getEnableCommits();
-            $siteHash = $site->getSiteHash();
             // a site can have multiple connections (cores / languages)
             $solrConnections = $this->connectionManager->getConnectionsBySite($site);
             if ($language > 0 && isset($solrConnections[$language])) {
                 $solrConnections = [$language => $solrConnections[$language]];
             }
-            $this->deleteRecordInAllSolrConnections($table, $uid, $solrConnections, $siteHash, $enableCommitsSetting);
+            $this->deleteRecordInSite($table, $uid, $site, $solrConnections);
         }
     }
 
     protected function deleteRecordInAllSites(string $table, int $uid): void
     {
-        $sites = $this->siteRepository->getAvailableSites();
-        foreach ($sites as $site) {
-            $solrConnections = $this->connectionManager->getConnectionsBySite($site);
-            $this->deleteRecordInAllSolrConnections(
-                $table,
-                $uid,
-                $solrConnections,
-                $site->getSiteHash(),
-                $site->getSolrConfiguration()->getEnableCommits(),
-            );
+        foreach ($this->siteRepository->getAvailableSites() as $site) {
+            $this->deleteRecordInSite($table, $uid, $site);
         }
+    }
+
+    /**
+     * Deletes the record's documents of a site in the given cores, or in all cores of the site.
+     *
+     * @param SolrConnection[]|null $solrConnections
+     */
+    protected function deleteRecordInSite(string $table, int $uid, Site $site, ?array $solrConnections = null): void
+    {
+        $this->deleteRecordInAllSolrConnections(
+            $table,
+            $uid,
+            $solrConnections ?? $this->connectionManager->getConnectionsBySite($site),
+            $site->getSiteHash(),
+            $site->getSolrConfiguration()->getEnableCommits(),
+        );
     }
 
     /**
