@@ -81,7 +81,21 @@ class SolrConfigStatus extends AbstractSolrStatus
                 continue;
             }
 
-            if ($adminService->getSolrconfigName() != self::RECOMMENDED_SOLRCONFIG_VERSION) {
+            $solrconfigName = $adminService->getSolrconfigName();
+            if ($solrconfigName === null) {
+                // Not an error: hosts may restrict /admin/file on purpose
+                $reports[] = GeneralUtility::makeInstance(
+                    Status::class,
+                    'Solrconfig Version',
+                    'Couldn\'t read solrconfig.xml of ' . $adminService->__toString(),
+                    '',
+                    ContextualFeedbackSeverity::INFO,
+                );
+
+                continue;
+            }
+
+            if ($solrconfigName != self::RECOMMENDED_SOLRCONFIG_VERSION) {
                 $variables = ['solr' => $adminService, 'recommendedVersion' => self::RECOMMENDED_SOLRCONFIG_VERSION];
                 $report = $this->getRenderedReport('SolrConfigStatus.html', $variables);
                 $status = GeneralUtility::makeInstance(
