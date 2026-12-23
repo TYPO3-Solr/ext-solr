@@ -57,7 +57,9 @@ class StatisticsRepository extends AbstractRepository
         int $timeEnd,
         int $limit,
     ): QueryBuilder {
-        $countRows = $this->countByRootPageId($rootPageId);
+        // The percentage is the share within the selected timeframe, so the
+        // total has to be counted with the same constraints as the main query.
+        $countRows = $this->countByRootPageIdInTimeframe($rootPageId, $timeStart, $timeEnd);
         $queryBuilder = $this->getQueryBuilder();
         $queryBuilder
             ->select('keywords');
@@ -221,6 +223,27 @@ class StatisticsRepository extends AbstractRepository
             ->count('*')
             ->from($this->table)
             ->andWhere($queryBuilder->expr()->eq('root_pid', $rootPageId))
+            ->executeQuery()
+            ->fetchOne();
+    }
+
+    /**
+     * Counts rows for specified site within a timeframe, using the same
+     * boundaries as getPreparedQueryBuilderForSearchStatisticsAndTopKeywords()
+     *
+     * @throws DBALException
+     */
+    protected function countByRootPageIdInTimeframe(int $rootPageId, int $timeStart, int $timeEnd): int
+    {
+        $queryBuilder = $this->getQueryBuilder();
+        return (int)$queryBuilder
+            ->count('*')
+            ->from($this->table)
+            ->where(
+                $queryBuilder->expr()->gt('tstamp', $timeStart),
+                $queryBuilder->expr()->lt('tstamp', $timeEnd),
+                $queryBuilder->expr()->eq('root_pid', $rootPageId),
+            )
             ->executeQuery()
             ->fetchOne();
     }
