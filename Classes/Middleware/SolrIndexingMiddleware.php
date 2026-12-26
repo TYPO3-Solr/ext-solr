@@ -111,6 +111,11 @@ readonly class SolrIndexingMiddleware implements MiddlewareInterface
         $items = $instructions->getItems();
         $language = $instructions->getLanguage();
         $results = [];
+        // This short-circuit skips the frontend RequestHandler, which sets the global request. Without it,
+        // a backend request that triggered the indexing stays global, and core code like the
+        // StoragePermissionsAspect expects a backend user that the frontend sub-request does not have.
+        // IndexingService restores the previous global request after the sub-request.
+        $GLOBALS['TYPO3_REQUEST'] = $request;
 
         try {
             foreach ($items as $item) {

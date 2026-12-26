@@ -26,6 +26,8 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Server\RequestHandlerInterface;
 use Traversable;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
+use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
+use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Http\ServerRequestFactory;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Middleware\NormalizedParamsAttribute;
@@ -375,6 +377,27 @@ final class IndexerTest extends IntegrationTestBase
         self::assertStringContainsString('"sysCategoryId_stringM":["1"]', $solrContent, 'Uid of related sys_category couldn\'t be resolved by using "foreignLabelField"');
         self::assertStringContainsString('"sysCategory_stringM":["sys_category"]', $solrContent, 'Label of related sys_category couldn\'t be resolved by using "foreignLabelField" and "enableRecursiveValueResolution"');
         self::assertStringContainsString('"sysCategoryDescription_stringM":["sys_category description"]', $solrContent, 'Description of related sys_category couldn\'t be resolved by using "foreignLabelField" and "enableRecursiveValueResolution"');
+    }
+
+    /**
+     * Indexing triggered in the backend runs the record indexing in a frontend sub-request without
+     * a backend user. Files used in the TypoScript of a field must not evaluate backend permissions.
+     */
+    #[Test]
+    public function canIndexItemWithFilesWhenTriggeredFromABackendRequest(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/can_index_custom_record_with_files_from_a_backend_request.csv');
+        $GLOBALS['TYPO3_REQUEST'] = (new ServerRequest('http://test.local.typo3.org/typo3/module/system/scheduler'))
+            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE);
+
+        $result = $this->addToQueueAndIndexRecord('tx_fakeextension_domain_model_bar', 111);
+        self::assertTrue($result, 'Indexing was not indicated to be successful');
+
+        $this->waitToBeVisibleInSolr();
+        $solrContent = file_get_contents($this->getSolrCoreUrl('core_en') . '/select?q=*:*');
+
+        self::assertStringContainsString('"numFound":1', $solrContent, 'Could not index document into solr');
+        self::assertStringContainsString('"image_stringS":"1"', $solrContent, 'The file of the FILES content object was not indexed');
     }
 
     /**
